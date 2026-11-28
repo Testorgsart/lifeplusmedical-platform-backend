@@ -1,0 +1,38 @@
+# One server. Each interface is a static build on its own subdomain; /api/ on every subdomain
+# proxies to the API (pm2, 127.0.0.1:3000). Same-origin everywhere = no CORS.
+# Session cookie is set on the parent domain (COOKIE_DOMAIN=.example.com) so one login spans all interfaces.
+# TLS: certbot --nginx -d enquiry.example.com -d ops.example.com ...
+
+map $host $app_root {
+  enquiry.example.com    /var/www/lifeplusmedical-enquiry-client;
+  ops.example.com        /var/www/lifeplusmedical-operations-client;
+  marketing.example.com  /var/www/lifeplusmedical-marketing-client;
+  service.example.com    /var/www/lifeplusmedical-service-client;
+  admin.example.com      /var/www/lifeplusmedical-admin-interface;
+}
+
+server {
+  listen 443 ssl http2;
+  server_name enquiry.example.com ops.example.com marketing.example.com service.example.com admin.example.com;
+  # ssl_certificate ... (managed by certbot)
+
+  client_max_body_size 10m;  # upload limit, keep in sync with API
+  root $app_root;
+
+  location /api/ {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  location / {
+    try_files $uri /index.html;  # SPA routing
+  }
+}
+
+server {
+  listen 80;
+  server_name enquiry.example.com ops.example.com marketing.example.com service.example.com admin.example.com;
+  return 301 https://$host$request_uri;
+}
