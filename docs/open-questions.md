@@ -26,6 +26,8 @@ Owner: **S** = Sarthak, **P** = POC (Mohammed Zaid / Life Plus).
 | 17 | Enquiry form: can staff add a new doctor on the spot when the source is a doctor not yet in the list, or must marketing/admin add doctors first? | P | Enquiry | 2 Dec |
 | 18 | Duplicate enquiries: when a phone number already has an open lead, warn and link, or create a new lead anyway? | P | Enquiry | 2 Dec |
 | 19 | Rental extension: just move the end date, or record each extension as its own period (with its own rent)? | P | Operations | 2 Dec |
+| 21 | Refunds on **sales**: what is the refundable amount? Built as the sale's machine price; rentals use the deposit | P | Refunds | 15 Dec |
+| 22 | Should the person who requests a refund be barred from approving it? Not enforced today | P | Refunds | 15 Dec |
 | 20 | Which rentals count as "long-term" for the convince-to-buy call? | P | Reminders backlog | 5 Dec |
 
 ## Answered

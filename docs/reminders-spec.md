@@ -1,6 +1,6 @@
 # Reminders and tasks
 
-Status: **Spec v1, 28 Nov 2026. Not built yet.** Rules marked ASSUMPTION wait on answers in [open-questions.md](open-questions.md) (Q4). The rules are data, so a changed answer means editing a row, not code.
+Status: **Spec v1, 28 Nov 2026. Built 12 Dec 2026** (`src/tasks.ts`, `scripts/seed-reminders.ts`; `SALE_SERVICE_DUE` is seeded inactive until the equipment register exists). Rules marked ASSUMPTION wait on answers in [open-questions.md](open-questions.md) (Q4). The rules are data, so a changed answer means editing a row, not code.
 
 ## What staff see
 

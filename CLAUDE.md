@@ -41,7 +41,10 @@ src/env.ts              env parsing (zod)
 src/auth/permissions.ts permission list + default roles
 src/auth/session.ts     login/logout/me, session hook, requirePermission, branchScope
 src/db/schema.ts        Drizzle tables
-scripts/                seed, openapi export
+src/lib.ts              route helpers: branch scoping, pagination, phone, audit, errors
+src/tasks.ts            reminder engine + daily pass
+src/routes/             admin, leads, customers, tasks, money (payments+commission), refunds
+scripts/                seed, seed-reminders, reseed-users (dev), smoke (end-to-end check), openapi export
 drizzle/                generated SQL migrations
 deploy/                 nginx sample
 docs/                   system-wide docs (see above)

@@ -2,7 +2,7 @@
 
 **Read this first in every session.** It's the one place that says where the whole project stands. Update it whenever anything changes in any repo (rule: "Keep context current" in each `CLAUDE.md`).
 
-Last updated: **28 Nov 2026**
+Last updated: **12 Dec 2026**
 
 ## Milestones
 
@@ -18,7 +18,7 @@ Last updated: **28 Nov 2026**
 
 | Repo | Owner | State | Next |
 |---|---|---|---|
-| [platform-backend](../PLAN.md) | Sarthak | Foundation built: auth, sessions, RBAC, schema, OpenAPI export, error format | Operations tables + endpoints |
+| [platform-backend](../PLAN.md) | Sarthak | Operations API built (admin, leads, customers, tasks, payments, commissions, refunds, messages); 20 tables. Documents, service, marketing, dashboard not built | Documents upload, receipt PDF, quotation |
 | [enquiry-client](https://github.com/Testorgsart/lifeplusmedical-enquiry-client/blob/main/PLAN.md) | Client team (TBD) | Skeleton: login, layout, typed client | Enquiry form (needs `POST /api/leads`) |
 | [operations-client](https://github.com/Testorgsart/lifeplusmedical-operations-client/blob/main/PLAN.md) | Client team (TBD) | Skeleton + full screen plan | My Tasks, leads list/detail |
 | [marketing-client](https://github.com/Testorgsart/lifeplusmedical-marketing-client/blob/main/PLAN.md) | Client team (TBD) | Skeleton + draft plan | Waits on 5 Dec input |
@@ -33,4 +33,5 @@ Q2 lead statuses · Q4a–c reminder ambiguities · Q5 report delivery · Q6 com
 
 | Date | Repo | Change | By |
 |---|---|---|---|
+| 12 Dec 2026 | backend | **Breaking vs the 28 Nov draft:** permissions are now `resource:action` (D12). Operations endpoints, task engine and refunds built. Clients must run `pnpm gen:api` | Zaid + Claude Code |
 | 28 Nov 2026 | all | Six repos created. Backend foundation (auth, RBAC, sessions, OpenAPI). Interface skeletons. System docs: architecture, data model, RBAC, reminders, API conventions, decisions, open questions | Sarthak + Claude Code |

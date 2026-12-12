@@ -8,6 +8,8 @@ const Env = z.object({
   // Parent domain, e.g. ".lifeplus.example" so one login spans all subdomains. Empty in dev.
   COOKIE_DOMAIN: z.string().optional(),
   // Comma-separated browser origins allowed to make state-changing requests (CSRF guard).
+  // 64 hex chars (openssl rand -hex 32). AES-256 key for refund bank details. Required in production.
+  BANK_DETAILS_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
   ALLOWED_ORIGINS: z.string().default('http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176,http://localhost:5177'),
 });
 

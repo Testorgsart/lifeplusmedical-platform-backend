@@ -1,6 +1,6 @@
 // Foundation tables only. Module tables (leads, rentals, refunds, ...) are added per docs/data-model.md
 // as each module is built. Every operational row carries `branch` for server-side scoping.
-import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, customType, date, index, integer, jsonb, pgEnum, pgSequence, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const branch = pgEnum('branch', ['udupi', 'mangalore', 'shimoga']);
@@ -217,3 +217,71 @@ export const tasks = pgTable('tasks', {
   unique('tasks_rule_subject_due').on(t.ruleId, t.subjectType, t.subjectId, t.dueOn),
   index('tasks_branch_idx').on(t.branch, t.assignedTo, t.status, t.dueOn),
 ]);
+
+// ---- Money and refunds (slices 7 and 9) ----
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+export const receiptSeq = pgSequence('receipt_seq');
+
+export const payments = pgTable('payments', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  receiptNo: text('receipt_no').notNull().unique(),
+  kind: text('kind').notNull(), // rent | deposit | sleep_study | sale | service
+  amount: integer('amount').notNull(),
+  mode: text('mode').notNull(), // cash | upi | transfer | challan | cheque | other
+  utr: text('utr'),
+  challanRef: text('challan_ref'),
+  receivedOn: date('received_on', { mode: 'string' }).notNull(),
+  receivedBy: uuid('received_by').references(() => users.id),
+  period: date('period', { mode: 'string' }), // first of month; rent only
+  subjectType: text('subject_type').notNull(), // rental | sale | sleep_study
+  subjectId: uuid('subject_id').notNull(),
+  patientId: uuid('patient_id').notNull().references(() => patients.id),
+  branch: branch('branch').notNull(),
+  ...timestamps,
+}, (t) => [
+  check('payments_amount_positive', sql`${t.amount} > 0`),
+  check('payments_utr_required', sql`${t.mode} not in ('upi','transfer') or ${t.utr} is not null`),
+  check('payments_rent_period', sql`${t.kind} <> 'rent' or ${t.period} is not null`),
+  uniqueIndex('payments_rent_period_uniq').on(t.subjectId, t.kind, t.period).where(sql`${t.kind} = 'rent'`),
+  index('payments_subject_idx').on(t.subjectType, t.subjectId),
+]);
+
+export const doctorCommissions = pgTable('doctor_commissions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  doctorId: uuid('doctor_id').notNull().references(() => doctors.id),
+  rentalId: uuid('rental_id').notNull().unique().references(() => rentals.id), // one per rental, ever
+  amount: integer('amount'), // rule is OPEN (Q6): set when paid
+  status: text('status').notNull().default('due'), // due | paid
+  payoutMode: text('payout_mode'),
+  payoutRef: text('payout_ref'),
+  paidOn: date('paid_on', { mode: 'string' }),
+  paidBy: uuid('paid_by').references(() => users.id),
+  branch: branch('branch').notNull(),
+  ...timestamps,
+});
+
+export const refunds = pgTable('refunds', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  subjectType: text('subject_type').notNull(), // rental | sale
+  subjectId: uuid('subject_id').notNull(),
+  patientId: uuid('patient_id').notNull().references(() => patients.id),
+  branch: branch('branch').notNull(),
+  reason: text('reason').notNull(),
+  returnedOn: date('returned_on', { mode: 'string' }).notNull(),
+  collectedBy: uuid('collected_by').references(() => users.id),
+  problems: text('problems'),
+  depositAmount: integer('deposit_amount').notNull(),
+  deductions: jsonb('deductions').notNull().default(sql`'[]'::jsonb`), // [{ type: transport|damage|other, amount, note }]
+  refundAmount: integer('refund_amount').notNull(),
+  bankDetailsEnc: bytea('bank_details_enc').notNull(), // AES-256-GCM: iv(12) | tag(16) | ciphertext
+  bankAccountLast4: text('bank_account_last4').notNull(),
+  status: text('status').notNull().default('pending'), // pending | approved | paid | rejected
+  approvedBy: uuid('approved_by').references(() => users.id),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  rejectedReason: text('rejected_reason'),
+  neftUtr: text('neft_utr'),
+  refundedOn: date('refunded_on', { mode: 'string' }),
+  challanRef: text('challan_ref'),
+  createdBy: uuid('created_by').references(() => users.id),
+  ...timestamps,
+}, (t) => [check('refunds_amount_nonneg', sql`${t.refundAmount} >= 0`), index('refunds_branch_idx').on(t.branch, t.status)]);

@@ -20,6 +20,7 @@ const day = (n: number) => new Date(Date.now() + n * 864e5).toLocaleDateString('
 
 const priya = await session('priya.udupi', PW);
 const ravi = await session('ravi.mangalore', PW);
+const admin = await session(process.env.ADMIN_USERNAME ?? 'admin', process.env.ADMIN_PASSWORD ?? 'Admin@123');
 const phone = `9${String(Date.now()).slice(-9)}`;
 
 // enquiry -> lead
@@ -67,5 +68,37 @@ r = await priya('PATCH', `/api/leads/${lead.id}`, {}); assert.equal(r.status, 40
 r = await priya('POST', '/api/messages/prepare', { template: 'rental_end_reminder', subjectType: 'rental', subjectId: rental.subjectId });
 assert.equal(r.status, 200); assert.ok(r.json.url.startsWith(`https://wa.me/91${phone}?text=`)); assert.ok(r.json.text.includes(day(61))); ok('WhatsApp message prepared');
 r = await ravi('POST', '/api/messages/prepare', { template: 'follow_up', subjectType: 'rental', subjectId: rental.subjectId }); assert.equal(r.status, 404); ok('other branch cannot prepare messages');
+
+// payments + commission
+const pay = { kind: 'rent', amount: 1500, mode: 'cash', subjectId: rental.subjectId, period: day(0) };
+r = await priya('POST', '/api/payments', { ...pay, period: undefined }); assert.equal(r.status, 400); ok('rent needs a month');
+r = await priya('POST', '/api/payments', { ...pay, mode: 'upi' }); assert.equal(r.status, 400); ok('UPI needs a UTR');
+r = await priya('POST', '/api/payments', pay); assert.equal(r.status, 201); assert.match(r.json.receiptNo, /^LP-\d{4}-\d{5}$/); const receipt = r.json.receiptNo; ok(`record rent payment (${receipt})`);
+r = await priya('POST', '/api/payments', pay); assert.equal(r.status, 409); ok('same month rent cannot be recorded twice');
+r = await priya('POST', '/api/payments', { ...pay, mode: 'upi', utr: '123456789012', period: day(40) }); assert.equal(r.status, 201); ok('UPI payment with UTR');
+r = await ravi('POST', '/api/payments', { ...pay, period: day(70) }); assert.equal(r.status, 404); ok('other branch cannot pay against this rental');
+r = await priya('GET', `/api/payments?subjectId=${rental.subjectId}`); assert.equal(r.json.total, 2); ok('payments list');
+r = await priya('GET', '/api/commissions'); assert.equal(r.status, 403); ok('commission needs commission:read');
+r = await admin('GET', '/api/commissions?status=due'); const com = r.json.items.find((c: { rentalId: string }) => c.rentalId === rental.subjectId);
+assert.ok(com && com.amount === null); ok('one commission created on first rent payment');
+r = await admin('POST', `/api/commissions/${com.id}/pay`, { amount: 500, mode: 'cash' }); assert.equal(r.status, 200); assert.equal(r.json.status, 'paid');
+r = await admin('POST', `/api/commissions/${com.id}/pay`, { amount: 500, mode: 'cash' }); assert.equal(r.status, 409); ok('commission paid once');
+
+// refunds
+const bank = { accountName: 'Smoke Patient', accountNumber: '123456789012', ifsc: 'HDFC0001234', bankName: 'Test Bank' };
+const refund = { subjectType: 'rental', subjectId: rental.subjectId, reason: 'Returned', returnedOn: day(0), deductions: [{ type: 'transport', amount: 1000 }], bank };
+r = await priya('GET', '/api/refunds/candidates'); assert.ok(r.json.items.some((c: { subjectId: string }) => c.subjectId === rental.subjectId)); ok('refund candidates');
+r = await priya('POST', '/api/refunds', { ...refund, deductions: [{ type: 'damage', amount: 9000 }] }); assert.equal(r.status, 400); ok('deductions cannot exceed deposit');
+r = await priya('POST', '/api/refunds', refund); assert.equal(r.status, 201); assert.equal(r.json.refundAmount, 4000); assert.equal(r.json.bankAccountLast4, '9012');
+assert.ok(!JSON.stringify(r.json).includes('123456789012')); const rf = r.json; ok('refund created, amount computed server-side, bank number masked');
+r = await priya('POST', '/api/refunds', refund); assert.equal(r.status, 409); ok('one live refund per record');
+r = await priya('GET', `/api/refunds/${rf.id}/bank-details`); assert.equal(r.status, 403); ok('bank details need refunds:approve');
+r = await priya('POST', `/api/refunds/${rf.id}/approve`, {}); assert.equal(r.status, 403); ok('requester cannot approve');
+r = await admin('POST', `/api/refunds/${rf.id}/paid`, { neftUtr: 'NEFT123456', refundedOn: day(0) }); assert.equal(r.status, 409); ok('cannot pay before approval');
+r = await admin('GET', `/api/refunds/${rf.id}/bank-details`); assert.deepEqual(r.json, bank); ok('approver reads decrypted bank details');
+r = await admin('POST', `/api/refunds/${rf.id}/approve`, {}); assert.equal(r.status, 200); assert.equal(r.json.status, 'approved');
+r = await admin('POST', `/api/refunds/${rf.id}/paid`, { neftUtr: 'NEFT123456', refundedOn: day(0) }); assert.equal(r.status, 200); assert.equal(r.json.status, 'paid'); ok('approve then mark paid');
+r = await admin('POST', `/api/refunds/${rf.id}/reject`, { reason: 'x' }); assert.equal(r.status, 409); ok('paid refund is final');
+r = await admin('GET', '/api/admin/audit-log?action=view_sensitive'); assert.ok(r.json.items.some((a: { entityId: string }) => a.entityId === rf.id)); ok('bank-details view is audit-logged');
 
 console.log('\nall checks passed');

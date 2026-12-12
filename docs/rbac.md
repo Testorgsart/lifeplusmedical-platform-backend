@@ -13,33 +13,34 @@ interfaces a user can open = interfaces that own at least one of their permissio
 
 Three checks, all on the server, on every request:
 1. **Logged in**: valid, unexpired session; user active.
-2. **Permission**: handler declares `requirePermission('x.y')`.
+2. **Permission**: handler declares `requirePermission('resource:action')`.
 3. **Branch**: queries filter on `branch = user.branch` unless the user is All. Creating a row in another branch is rejected.
 
 UI hiding is a convenience only. Never assume the UI has filtered anything.
 
 ## Permissions
 
+Notation is `resource:action` (decision D12). Marketing and service permissions return when those modules are specified.
+
 | Interface | Permission | Allows |
 |---|---|---|
-| enquiry | `enquiry.create` | Create a lead from the enquiry form; search doctors for the source |
-| operations | `leads.view` | List and read leads, patients, rentals, sales, sleep studies |
-| | `leads.edit` | Change status, notes, branch-head details; convert a lead |
-| | `leads.assign` | Assign or reassign leads |
-| | `payments.view` / `payments.record` | Read / record payments |
-| | `documents.view` / `documents.upload` | Download / upload tagged documents |
-| | `commission.view` / `commission.pay` | See doctor commissions / mark paid |
-| | `tasks.view` | My Tasks: see, complete, snooze own and branch tasks |
-| | `refunds.create` | Pickup screen: record a return with bank details and deductions |
-| | `refunds.view` | Refund list (bank details masked) |
-| | `refunds.approve` | Approve or reject |
-| | `refunds.record_payment` | Record NEFT (UTR, date), attach challan |
-| | `refunds.bank_details.view` | See full bank details (audit-logged per view) |
-| marketing | `marketing.view` / `marketing.edit` | Doctors, hospitals, availability, visits, schedule |
-| service | `service.view` / `service.edit` | Equipment register, service due list, job cards |
-| admin | `admin.users` | Users, roles, branch tags, deactivate, reset password |
-| | `admin.data` | CRUD on all data, Excel export, message templates, reminder rules |
-| | `dashboard.view` | CXO dashboard aggregates |
+| enquiry | `enquiry:create` | Create a lead from the enquiry form; check duplicate phone; search doctors |
+| operations | `leads:read` / `leads:write` | Read leads / change status, notes, branch-head details, convert a lead, add doctors and hospitals |
+| | `leads:assign` | Assign or reassign leads |
+| | `customers:read` / `customers:write` | Read / edit patients, rentals, sales, sleep studies (extend or end a rental, mark a study done) |
+| | `payments:read` / `payments:write` | Read / record payments |
+| | `documents:read` / `documents:upload` | Reserved: documents endpoints are not built yet |
+| | `tasks:read` / `tasks:write` | See tasks / complete, snooze or cancel them |
+| | `refunds:read` | Refund list (bank details masked) |
+| | `refunds:request` | Pickup: record a return with deductions and bank details |
+| | `refunds:approve` | Approve, reject, record the NEFT payment, view full bank details (audit-logged) |
+| | `commission:read` / `commission:pay` | See doctor commissions / mark paid |
+| admin | `admin:users` | Users: create, edit, deactivate, reset password |
+| | `admin:roles` | Roles and their permissions |
+| | `admin:audit` | Audit log |
+| | `admin:templates` | WhatsApp message templates |
+| | `admin:reminder_rules` | Reminder rules |
+| | `dashboard:view` | Reserved for the CXO dashboard |
 
 Adding a permission is a code change (in `permissions.ts` + the handler + this table). Assigning permissions to roles is data (done in admin).
 
@@ -48,20 +49,18 @@ Adding a permission is a code change (in `permissions.ts` + the handler + this t
 | Role | Permissions | Typical branch |
 |---|---|---|
 | Head / CXO | all | All |
-| Branch head | enquiry.create, leads.*, payments.*, documents.*, commission.view, tasks.view, refunds.view, marketing.view, service.view, dashboard.view | Own |
-| Operations executive | enquiry.create, leads.view/edit, payments.*, documents.*, tasks.view | Own |
-| Marketing agent | marketing.* | Own |
-| Service technician | service.*, documents.upload | Own |
-| Refund pickup staff | refunds.create | Own |
-| Refund approver | refunds.view/approve/record_payment/bank_details.view, documents.upload | Own or All |
+| Branch head | everything operational except `commission:pay`, plus `refunds:approve`, `dashboard:view` | Own |
+| Operations executive | enquiry, leads read/write, customers, payments, documents, tasks, `refunds:read`, `refunds:request` | Own |
+| Refund pickup staff | `refunds:request` | Own |
+| Refund approver | `refunds:read`, `refunds:approve`, `documents:upload` | Own or All |
 
-Refund pickup staff open the **Operations** interface but see only the pickup screen (the interface shows screens by permission).
+Role names are PROPOSED until the POC confirms them (open question 3). The exact lists are in `src/auth/permissions.ts`.
 
 ## Writing a handler (backend)
 
 ```ts
 r.get('/api/leads', {
-  preHandler: requirePermission('leads.view'),
+  preHandler: requirePermission('leads:read'),
   schema: { tags: ['leads'], querystring: LeadQuery, response: { 200: LeadList } },
 }, async (req) => {
   const scope = branchScope(req.user!);           // null = All

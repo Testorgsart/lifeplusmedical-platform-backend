@@ -1,6 +1,12 @@
 # Data model
 
-Status: **Draft v1, 28 Nov 2026.**
+Status: **v1.1, 12 Dec 2026. Operations tables built (20 tables, migrations 0000 to 0003).** Built differs from the draft below in these ways:
+- No `documents`, `report_sends`, `equipment_register` or service/marketing tables yet; `rentals`/`sales` have no `equipment_id`.
+- `message_templates` has a `title`; `reminder_rules` has a `journey` column and a different `schedule` shape (see reminders-spec).
+- `payments` has `receipt_no` (unique, from `receipt_seq`); `doctor_commissions.amount` is nullable and set when paid (Q6 open) and has `payout_mode`, `payout_ref`.
+- Refund deductions are a `jsonb` array on `refunds` (no `refund_deductions` table); `challan_ref` text replaces `challan_document_id`.
+
+Original status line:
 - **Foundation:** built, in [`src/db/schema.ts`](../src/db/schema.ts).
 - **Operations + refunds:** must be frozen by 2 Dec.
 - **Marketing and service:** frozen after the POC's input (5 Dec).

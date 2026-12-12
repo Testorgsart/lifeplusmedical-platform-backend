@@ -9,7 +9,7 @@ The single API and database behind all five interfaces. Owner: Sarthak (+ Claude
 - [ ] **3. Master data**: patients, doctors, hospitals (minimal CRUD + search)
 - [ ] **4. Leads**: enquiry create, duplicate-phone check, list/filter, detail, status, assign, notes/calls, branch-head details, convert → patient + rental/sale/sleep study
 - [ ] **5. Tasks engine**: rules + generator + daily pass + My Tasks endpoints ([docs/reminders-spec.md](docs/reminders-spec.md))
-- [ ] **6. Documents**: S3 upload with type sniffing, tagging, signed download URLs
+- [ ] **6. Documents** (not built: `documents:*` permissions exist, no endpoints): S3 upload with type sniffing, tagging, signed download URLs
 - [ ] **7. Payments + doctor commission**
 - [ ] **8. Message preparation**: templates, phone normalisation, wa.me links
 - [ ] **9. Refunds**: pickup create, deductions, approval, NEFT record, bank-detail encryption + audit
@@ -111,3 +111,4 @@ pnpm typecheck
 | Date | Change |
 |---|---|
 | 28 Nov 2026 | Repo created. Foundation built and verified against Postgres 17: login, `/me`, logout, lockout after 5 failures, CSRF origin rejection |
+| 12 Dec 2026 | Rebuilt operations scope (steps 2 to 5, 7 to 9): admin users/roles/audit, doctors/hospitals, leads + convert, customers, task engine + daily pass, message templates and `wa.me` preparation, payments with receipt numbers, doctor commissions, refunds with AES-256-GCM bank details. `pnpm exec tsx scripts/smoke.ts` checks the whole flow, including branch isolation |
