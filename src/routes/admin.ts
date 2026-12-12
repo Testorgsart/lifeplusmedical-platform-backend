@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ALL_PERMISSIONS, PERMISSIONS } from '../auth/permissions.js';
 import { hashPassword, requirePermission } from '../auth/session.js';
 import { db, schema } from '../db/index.js';
-import { audit, BranchEnum, ErrorBody, HttpError, Id, listOf, notFound, offsetOf, Page } from '../lib.js';
+import { audit, BranchEnum, ErrorBody, HttpError, Id, listOf, notFound, offsetOf, Page, requireAny } from '../lib.js';
 
 const { users, roles, userRoles, sessions, auditLog } = schema;
 const Password = z.string().min(8).max(200);
@@ -106,7 +106,7 @@ export default function adminRoutes(app: FastifyInstance) {
   };
 
   r.get('/api/admin/roles', {
-    preHandler: requirePermission('admin:roles'),
+    preHandler: requireAny('admin:roles', 'admin:users'), // the user form needs the role list
     schema: { tags, response: { 200: z.object({ items: z.array(RoleOut) }) } },
   }, async () => ({ items: await rolesWithCounts() }));
 
