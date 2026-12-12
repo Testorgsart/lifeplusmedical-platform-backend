@@ -63,7 +63,10 @@ export const audit = (userId: string, action: string, entity: string, entityId: 
 /** Today in Asia/Kolkata as YYYY-MM-DD. */
 export const todayIST = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
-export const ErrorBody = z.object({ error: z.string(), message: z.string().optional() });
+export const ErrorBody = z.object({
+  error: z.string(), message: z.string().optional(),
+  issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(), // present when error = 'validation'
+});
 
 /** preHandler: 401 if not logged in, 403 unless the user holds at least one of the permissions. */
 export const requireAny = (...perms: Permission[]) => async (req: FastifyRequest, reply: FastifyReply) => {
