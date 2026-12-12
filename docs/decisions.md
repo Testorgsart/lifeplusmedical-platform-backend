@@ -42,3 +42,7 @@ Each repo has `CLAUDE.md` (stable rules) and `PLAN.md` (scope, screens, API need
 
 ### D11. Repo naming: `<company>-<domain>-<component>` (28 Nov 2026, Sarthak)
 Company slug `lifeplusmedical`. Frontends end in `-client`, except the admin panel (`-admin-interface`). The backend is `-platform-backend`.
+
+### D12. Permission strings use `resource:action` notation (12 Dec 2026, Sarthak)
+`leads:read`, `leads:write`, `payments:write`, `admin:roles` ... replaces the dotted names (`leads.view`) from the first draft of `rbac.md`. Operations permissions are `leads`, `customers`, `payments`, `documents`, `tasks`, `refunds`, `commission`; admin has `admin:users|roles|audit|templates|reminder_rules` and `dashboard:view`. Marketing and service permissions return when those modules are specified.
+**Why:** one consistent shape, and finer admin permissions (roles, audit, templates, reminder rules are separate).

@@ -8,6 +8,13 @@
       "when": 1795841351748,
       "tag": "0000_messy_paladin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797089731902,
+      "tag": "0001_puzzling_snowbird",
+      "breakpoints": true
     }
   ]
 }

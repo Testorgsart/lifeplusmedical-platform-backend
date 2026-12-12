@@ -11,6 +11,7 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { registerAuth } from './auth/session.js';
+import adminRoutes from './routes/admin.js';
 
 export async function buildApp() {
   // No PII in logs: Fastify's default request log has method/url/status only, never bodies.
@@ -31,13 +32,14 @@ export async function buildApp() {
       return reply.code(400).send({ error: 'validation', issues: err.validation.map((v) => ({ path: v.instancePath, message: v.message })) });
     }
     const status = (err as { statusCode?: number }).statusCode;
-    if (status && status < 500) return reply.code(status).send({ error: 'bad_request', message: (err as Error).message });
+    if (status && status < 500) return reply.code(status).send({ error: (err as { errorCode?: string }).errorCode ?? 'bad_request', message: (err as Error).message });
     req.log.error(err);
     return reply.code(500).send({ error: 'internal' });
   });
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'not_found' }));
 
   registerAuth(app);
+  adminRoutes(app);
 
   app.withTypeProvider<ZodTypeProvider>().get('/api/health', {
     schema: { tags: ['system'], response: { 200: z.object({ ok: z.boolean() }) } },

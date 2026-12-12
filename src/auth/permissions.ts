@@ -1,18 +1,21 @@
 // Single source of truth for permissions. Roles (DB rows) are bundles of these strings.
 // Interface access is derived: a user can open an interface if they hold any permission mapped to it.
+// Notation is `resource:action` (see docs/decisions.md D12).
 export const PERMISSIONS = {
-  enquiry: ['enquiry.create'],
+  enquiry: ['enquiry:create'],
   operations: [
-    'leads.view', 'leads.edit', 'leads.assign',
-    'payments.view', 'payments.record',
-    'documents.view', 'documents.upload',
-    'commission.view', 'commission.pay',
-    'tasks.view',
-    'refunds.view', 'refunds.create', 'refunds.approve', 'refunds.record_payment', 'refunds.bank_details.view',
+    'leads:read', 'leads:write', 'leads:assign',
+    'customers:read', 'customers:write',
+    'payments:read', 'payments:write',
+    'documents:read', 'documents:upload',
+    'tasks:read', 'tasks:write',
+    'refunds:read', 'refunds:request', 'refunds:approve',
+    'commission:read', 'commission:pay',
   ],
-  marketing: ['marketing.view', 'marketing.edit'],
-  service: ['service.view', 'service.edit'],
-  admin: ['admin.users', 'admin.data', 'dashboard.view'],
+  admin: [
+    'admin:users', 'admin:roles', 'admin:audit', 'admin:templates', 'admin:reminder_rules',
+    'dashboard:view',
+  ],
 } as const;
 
 export type Interface = keyof typeof PERMISSIONS;
@@ -24,20 +27,19 @@ export function interfacesFor(perms: readonly string[]): Interface[] {
   return INTERFACES.filter((i) => PERMISSIONS[i].some((p) => perms.includes(p)));
 }
 
-// Default roles from the brief (section 4). Seeded once; admin edits them afterwards.
+// Seeded once; admin edits them afterwards. Names are PROPOSED until the POC confirms (open question 3).
 export const DEFAULT_ROLES: Record<string, Permission[]> = {
   'Head / CXO': ALL_PERMISSIONS,
   'Branch head': [
-    'enquiry.create', 'leads.view', 'leads.edit', 'leads.assign', 'payments.view', 'payments.record',
-    'documents.view', 'documents.upload', 'commission.view', 'tasks.view', 'refunds.view',
-    'marketing.view', 'service.view', 'dashboard.view',
+    'enquiry:create', 'leads:read', 'leads:write', 'leads:assign', 'customers:read', 'customers:write',
+    'payments:read', 'payments:write', 'documents:read', 'documents:upload', 'tasks:read', 'tasks:write',
+    'refunds:read', 'refunds:request', 'refunds:approve', 'commission:read', 'dashboard:view',
   ],
   'Operations executive': [
-    'enquiry.create', 'leads.view', 'leads.edit', 'payments.view', 'payments.record',
-    'documents.view', 'documents.upload', 'tasks.view',
+    'enquiry:create', 'leads:read', 'leads:write', 'customers:read', 'customers:write',
+    'payments:read', 'payments:write', 'documents:read', 'documents:upload',
+    'tasks:read', 'tasks:write', 'refunds:read', 'refunds:request',
   ],
-  'Marketing agent': ['marketing.view', 'marketing.edit'],
-  'Service technician': ['service.view', 'service.edit', 'documents.upload'],
-  'Refund pickup staff': ['refunds.create'],
-  'Refund approver': ['refunds.view', 'refunds.approve', 'refunds.record_payment', 'refunds.bank_details.view', 'documents.upload'],
+  'Refund pickup staff': ['refunds:request'],
+  'Refund approver': ['refunds:read', 'refunds:approve', 'documents:upload'],
 };
