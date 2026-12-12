@@ -1,7 +1,9 @@
 // Small shared helpers for routes. Kept in one file on purpose.
 import { and, eq, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import type { Permission } from './auth/permissions.js';
 import { branchScope, type SessionUser } from './auth/session.js';
 import { db, schema } from './db/index.js';
 
@@ -62,3 +64,9 @@ export const audit = (userId: string, action: string, entity: string, entityId: 
 export const todayIST = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
 export const ErrorBody = z.object({ error: z.string(), message: z.string().optional() });
+
+/** preHandler: 401 if not logged in, 403 unless the user holds at least one of the permissions. */
+export const requireAny = (...perms: Permission[]) => async (req: FastifyRequest, reply: FastifyReply) => {
+  if (!req.user) return reply.code(401).send({ error: 'unauthenticated' });
+  if (!perms.some((p) => req.user!.permissions.includes(p))) return reply.code(403).send({ error: 'forbidden', permission: perms.join('|') });
+};

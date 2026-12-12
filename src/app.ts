@@ -12,6 +12,9 @@ import {
 import { z } from 'zod';
 import { registerAuth } from './auth/session.js';
 import adminRoutes from './routes/admin.js';
+import customerRoutes from './routes/customers.js';
+import leadRoutes from './routes/leads.js';
+import taskRoutes from './routes/tasks.js';
 
 export async function buildApp() {
   // No PII in logs: Fastify's default request log has method/url/status only, never bodies.
@@ -40,6 +43,9 @@ export async function buildApp() {
 
   registerAuth(app);
   adminRoutes(app);
+  leadRoutes(app);
+  customerRoutes(app);
+  taskRoutes(app);
 
   app.withTypeProvider<ZodTypeProvider>().get('/api/health', {
     schema: { tags: ['system'], response: { 200: z.object({ ok: z.boolean() }) } },

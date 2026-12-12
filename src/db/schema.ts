@@ -172,3 +172,48 @@ export const sales = pgTable('sales', {
   doctorId: uuid('doctor_id').references(() => doctors.id),
   ...timestamps,
 });
+
+// ---- Tasks and reminders (slice 5) ----
+export const messageTemplates = pgTable('message_templates', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  code: text('code').notNull().unique(),
+  title: text('title').notNull(),
+  body: text('body').notNull(), // with {variables}
+  active: boolean('active').notNull().default(true),
+  ...timestamps,
+});
+
+export const reminderRules = pgTable('reminder_rules', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  code: text('code').notNull().unique(),
+  journey: text('journey').notNull(), // lead | rental | sale | sleep_study (admin groups by this)
+  subjectType: text('subject_type').notNull(),
+  anchor: text('anchor').notNull(), // a date column on the subject
+  schedule: jsonb('schedule').notNull(), // { days?, months?, every?, from?, until? }
+  condition: jsonb('condition'), // { status: [...] }
+  assignee: text('assignee').notNull().default('lead_owner'),
+  templateCode: text('template_code'),
+  title: text('title').notNull(),
+  active: boolean('active').notNull().default(true),
+  ...timestamps,
+});
+
+export const tasks = pgTable('tasks', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ruleId: uuid('rule_id').references(() => reminderRules.id, { onDelete: 'set null' }),
+  subjectType: text('subject_type').notNull(),
+  subjectId: uuid('subject_id').notNull(),
+  branch: branch('branch').notNull(),
+  assignedTo: uuid('assigned_to').references(() => users.id),
+  dueOn: date('due_on', { mode: 'string' }).notNull(),
+  title: text('title').notNull(),
+  status: text('status').notNull().default('open'), // open | done | snoozed | cancelled
+  doneBy: uuid('done_by').references(() => users.id),
+  doneAt: timestamp('done_at', { withTimezone: true }),
+  snoozedUntil: date('snoozed_until', { mode: 'string' }),
+  note: text('note'),
+  ...timestamps,
+}, (t) => [
+  unique('tasks_rule_subject_due').on(t.ruleId, t.subjectType, t.subjectId, t.dueOn),
+  index('tasks_branch_idx').on(t.branch, t.assignedTo, t.status, t.dueOn),
+]);
