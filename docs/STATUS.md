@@ -19,11 +19,11 @@ Last updated: **12 Dec 2026**
 | Repo | Owner | State | Next |
 |---|---|---|---|
 | [platform-backend](../PLAN.md) | Sarthak | Operations API built (admin, leads, customers, tasks, payments, commissions, refunds, messages); 20 tables. Documents, service, marketing, dashboard not built | Documents upload, receipt PDF, quotation |
-| [enquiry-client](https://github.com/Testorgsart/lifeplusmedical-enquiry-client/blob/main/PLAN.md) | Client team (TBD) | Skeleton: login, layout, typed client | Enquiry form (needs `POST /api/leads`) |
-| [operations-client](https://github.com/Testorgsart/lifeplusmedical-operations-client/blob/main/PLAN.md) | Client team (TBD) | Skeleton + full screen plan | My Tasks, leads list/detail |
+| [enquiry-client](https://github.com/Testorgsart/lifeplusmedical-enquiry-client/blob/main/PLAN.md) | Client team (TBD) | Enquiry form built (duplicate-phone warning, doctor search, draft saving) | Note field needs an API field |
+| [operations-client](https://github.com/Testorgsart/lifeplusmedical-operations-client/blob/main/PLAN.md) | Client team (TBD) | Tasks, leads, convert, customers, payments + receipt, commission, refunds built. No documents/reports (API not built) | Documents, assignee list for non-admins |
 | [marketing-client](https://github.com/Testorgsart/lifeplusmedical-marketing-client/blob/main/PLAN.md) | Client team (TBD) | Skeleton + draft plan | Waits on 5 Dec input |
 | [service-client](https://github.com/Testorgsart/lifeplusmedical-service-client/blob/main/PLAN.md) | Client team (TBD) | Skeleton + draft plan | Waits on 5 Dec input |
-| [admin-interface](https://github.com/Testorgsart/lifeplusmedical-admin-interface/blob/main/PLAN.md) | Client team (TBD) | Skeleton + draft plan | Users and roles screens (needs admin endpoints) |
+| [admin-interface](https://github.com/Testorgsart/lifeplusmedical-admin-interface/blob/main/PLAN.md) | Client team (TBD) | Users, roles, templates, reminder rules, audit log built | Date filter on audit log, permission descriptions |
 
 ## Blocking questions right now
 
@@ -33,5 +33,6 @@ Q2 lead statuses · Q4a–c reminder ambiguities · Q5 report delivery · Q6 com
 
 | Date | Repo | Change | By |
 |---|---|---|---|
+| 12 Dec 2026 | operations, admin, enquiry clients | Operations screens built against the new API; see each repo's PLAN.md "API needs" | Zaid + Claude Code |
 | 12 Dec 2026 | backend | **Breaking vs the 28 Nov draft:** permissions are now `resource:action` (D12). Operations endpoints, task engine and refunds built. Clients must run `pnpm gen:api` | Zaid + Claude Code |
 | 28 Nov 2026 | all | Six repos created. Backend foundation (auth, RBAC, sessions, OpenAPI). Interface skeletons. System docs: architecture, data model, RBAC, reminders, API conventions, decisions, open questions | Sarthak + Claude Code |
