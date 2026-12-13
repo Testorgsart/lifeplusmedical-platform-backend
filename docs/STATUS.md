@@ -18,6 +18,7 @@ Last updated: **12 Dec 2026**
 
 | Repo | Owner | State | Next |
 |---|---|---|---|
+| 13 Dec 2026 | backend | Sleep study `age`, `weight_kg`, `height`; rental `accessories` charges; payment kind `accessories`. Migration 0005 | Zaid + Claude Code |
 | [platform-backend](../PLAN.md) | Sarthak | Operations API built (admin, leads, customers, tasks, payments, commissions, refunds, messages); 20 tables. Documents, service, marketing, dashboard not built | Documents upload, receipt PDF, quotation |
 | [enquiry-client](https://github.com/Testorgsart/lifeplusmedical-enquiry-client/blob/main/PLAN.md) | Client team (TBD) | Enquiry form built (duplicate-phone warning, doctor search, draft saving) | Note field needs an API field |
 | [operations-client](https://github.com/Testorgsart/lifeplusmedical-operations-client/blob/main/PLAN.md) | Client team (TBD) | Tasks, leads, convert, customers, payments + receipt, commission, refunds built. No documents/reports (API not built) | Documents, assignee list for non-admins |

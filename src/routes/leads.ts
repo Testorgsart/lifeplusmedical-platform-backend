@@ -215,9 +215,9 @@ export default function leadRoutes(app: FastifyInstance) {
   // `name` / `phone` pre-fill from the lead and may be corrected here; the lead itself stays as entered.
   const who = { name: z.string().trim().min(1).max(120).optional(), phone: PhoneIn.optional(), remarks: z.string().max(1000).optional(), doctorId: z.uuid().optional() };
   const Convert = z.discriminatedUnion('type', [
-    z.object({ ...who, type: z.literal('rental'), startDate: DateStr, tenure: z.enum(TENURES).default('1_month'), endDate: DateStr.optional(), monthlyRent: z.number().int().min(0), deposit: z.number().int().min(0).default(0), machine: z.string().max(120).optional(), serialNo: z.string().max(80).optional(), bank: Bank.optional() }),
+    z.object({ ...who, type: z.literal('rental'), startDate: DateStr, tenure: z.enum(TENURES).default('1_month'), endDate: DateStr.optional(), monthlyRent: z.number().int().min(0), deposit: z.number().int().min(0).default(0), accessories: z.array(z.object({ name: z.string().trim().min(1).max(60), amount: z.number().int().min(0) })).max(10).default([]), machine: z.string().max(120).optional(), serialNo: z.string().max(80).optional(), bank: Bank.optional() }),
     z.object({ ...who, type: z.literal('sale'), soldOn: DateStr, machinePrice: z.number().int().min(0), consumables: z.string().optional(), machine: z.string().max(120).optional(), serialNo: z.string().max(80).optional() }),
-    z.object({ ...who, type: z.literal('sleep_study'), scheduledAt: z.iso.datetime().optional(), doneOn: DateStr.optional(), price: z.number().int().min(0).optional(), equipment: z.string().max(120).optional() }),
+    z.object({ ...who, type: z.literal('sleep_study'), scheduledAt: z.iso.datetime().optional(), doneOn: DateStr.optional(), price: z.number().int().min(0).optional(), equipment: z.string().max(120).optional(), age: z.number().int().min(0).max(120).optional(), weightKg: z.number().int().min(1).max(400).optional(), height: z.string().trim().max(20).optional() }),
   ]);
   r.post('/api/leads/:id/convert', {
     preHandler: requirePermission('leads:write'),
@@ -240,9 +240,9 @@ export default function leadRoutes(app: FastifyInstance) {
       if (!p) [p] = await tx.insert(patients).values({ name: b.name ?? lead.name, phone, area: lead.area, branch: lead.branch, createdBy: req.user!.id }).returning();
       const base = { leadId: lead.id, patientId: p.id, branch: lead.branch, doctorId, remarks: b.remarks };
       let subjectId: string;
-      if (b.type === 'rental') [{ id: subjectId }] = await tx.insert(rentals).values({ ...base, ...bankEnc, startDate: b.startDate, endDate, tenure: b.tenure, monthlyRent: b.monthlyRent, deposit: b.deposit, machine: b.machine, serialNo: b.serialNo }).returning({ id: rentals.id });
+      if (b.type === 'rental') [{ id: subjectId }] = await tx.insert(rentals).values({ ...base, ...bankEnc, startDate: b.startDate, endDate, tenure: b.tenure, monthlyRent: b.monthlyRent, deposit: b.deposit, accessories: b.accessories, machine: b.machine, serialNo: b.serialNo }).returning({ id: rentals.id });
       else if (b.type === 'sale') [{ id: subjectId }] = await tx.insert(sales).values({ ...base, soldOn: b.soldOn, machinePrice: b.machinePrice, consumables: b.consumables, machine: b.machine, serialNo: b.serialNo, nextServiceOn: addMonths(b.soldOn, 6) }).returning({ id: sales.id });
-      else [{ id: subjectId }] = await tx.insert(sleepStudies).values({ ...base, scheduledAt: b.scheduledAt ? new Date(b.scheduledAt) : undefined, doneOn: b.doneOn, price: b.price, equipment: b.equipment }).returning({ id: sleepStudies.id });
+      else [{ id: subjectId }] = await tx.insert(sleepStudies).values({ ...base, scheduledAt: b.scheduledAt ? new Date(b.scheduledAt) : undefined, doneOn: b.doneOn, price: b.price, equipment: b.equipment, age: b.age, weightKg: b.weightKg, height: b.height }).returning({ id: sleepStudies.id });
       await tx.update(leads).set({ status: 'converted', convertedAt: new Date(), patientId: p.id }).where(eq(leads.id, lead.id));
       await tx.insert(leadEvents).values({ leadId: lead.id, type: 'status_change', body: `${lead.status} → converted (${b.type})`, by: req.user!.id });
       return { patientId: p.id, subjectType: b.type, subjectId };

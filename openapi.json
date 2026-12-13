@@ -3042,6 +3042,30 @@
                         "minimum": 0,
                         "maximum": 9007199254740991
                       },
+                      "accessories": {
+                        "default": [],
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "amount"
+                          ]
+                        }
+                      },
                       "machine": {
                         "type": "string",
                         "maxLength": 120
@@ -3180,6 +3204,20 @@
                       "equipment": {
                         "type": "string",
                         "maxLength": 120
+                      },
+                      "age": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 120
+                      },
+                      "weightKg": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 400
+                      },
+                      "height": {
+                        "type": "string",
+                        "maxLength": 20
                       }
                     },
                     "required": [
@@ -3939,6 +3977,29 @@
                               "1_month"
                             ]
                           },
+                          "accessories": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "amount": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "amount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "machine": {
                             "nullable": true,
                             "type": "string"
@@ -3995,6 +4056,7 @@
                           "doctorId",
                           "doctorName",
                           "tenure",
+                          "accessories",
                           "machine",
                           "serialNo",
                           "remarks",
@@ -4111,6 +4173,29 @@
                         "1_month"
                       ]
                     },
+                    "accessories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "machine": {
                       "nullable": true,
                       "type": "string"
@@ -4167,6 +4252,7 @@
                     "doctorId",
                     "doctorName",
                     "tenure",
+                    "accessories",
                     "machine",
                     "serialNo",
                     "remarks",
@@ -4275,6 +4361,29 @@
                   "remarks": {
                     "type": "string",
                     "maxLength": 1000
+                  },
+                  "accessories": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "amount"
+                      ]
+                    }
                   }
                 }
               }
@@ -4363,6 +4472,29 @@
                         "1_month"
                       ]
                     },
+                    "accessories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "machine": {
                       "nullable": true,
                       "type": "string"
@@ -4419,6 +4551,7 @@
                     "doctorId",
                     "doctorName",
                     "tenure",
+                    "accessories",
                     "machine",
                     "serialNo",
                     "remarks",
@@ -5488,6 +5621,18 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "age": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "weightKg": {
+                            "nullable": true,
+                            "type": "number"
+                          },
+                          "height": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -5516,6 +5661,9 @@
                           "doctorName",
                           "equipment",
                           "remarks",
+                          "age",
+                          "weightKg",
+                          "height",
                           "status",
                           "documents"
                         ],
@@ -5623,6 +5771,18 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "age": {
+                      "nullable": true,
+                      "type": "number"
+                    },
+                    "weightKg": {
+                      "nullable": true,
+                      "type": "number"
+                    },
+                    "height": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -5651,6 +5811,9 @@
                     "doctorName",
                     "equipment",
                     "remarks",
+                    "age",
+                    "weightKg",
+                    "height",
                     "status",
                     "documents"
                   ],
@@ -5734,6 +5897,20 @@
                   "remarks": {
                     "type": "string",
                     "maxLength": 1000
+                  },
+                  "age": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120
+                  },
+                  "weightKg": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 400
+                  },
+                  "height": {
+                    "type": "string",
+                    "maxLength": 20
                   }
                 }
               }
@@ -5820,6 +5997,18 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "age": {
+                      "nullable": true,
+                      "type": "number"
+                    },
+                    "weightKg": {
+                      "nullable": true,
+                      "type": "number"
+                    },
+                    "height": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -5848,6 +6037,9 @@
                     "doctorName",
                     "equipment",
                     "remarks",
+                    "age",
+                    "weightKg",
+                    "height",
                     "status",
                     "documents"
                   ],
@@ -7586,6 +7778,7 @@
               "enum": [
                 "rent",
                 "deposit",
+                "accessories",
                 "sleep_study",
                 "sale",
                 "service"
@@ -7648,6 +7841,7 @@
                             "enum": [
                               "rent",
                               "deposit",
+                              "accessories",
                               "sleep_study",
                               "sale",
                               "service"
@@ -7770,6 +7964,7 @@
                     "enum": [
                       "rent",
                       "deposit",
+                      "accessories",
                       "sleep_study",
                       "sale"
                     ]
@@ -7845,6 +8040,7 @@
                       "enum": [
                         "rent",
                         "deposit",
+                        "accessories",
                         "sleep_study",
                         "sale",
                         "service"
@@ -8102,6 +8298,7 @@
                       "enum": [
                         "rent",
                         "deposit",
+                        "accessories",
                         "sleep_study",
                         "sale",
                         "service"

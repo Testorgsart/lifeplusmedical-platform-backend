@@ -148,8 +148,11 @@ export const sleepStudies = pgTable('sleep_studies', {
   doctorId: uuid('doctor_id').references(() => doctors.id),
   equipment: text('equipment'), // e.g. Porti 8
   remarks: text('remarks'),
+  age: integer('age'), // as written on the sleep study form
+  weightKg: integer('weight_kg'),
+  height: text('height'), // as written, e.g. 5.2
   ...timestamps,
-});
+}, (t) => [check('sleep_studies_vitals', sql`(${t.age} is null or ${t.age} between 0 and 120) and (${t.weightKg} is null or ${t.weightKg} between 1 and 400)`)]);
 
 export const rentals = pgTable('rentals', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -166,6 +169,7 @@ export const rentals = pgTable('rentals', {
   machine: text('machine'),
   serialNo: text('serial_no'),
   remarks: text('remarks'),
+  accessories: jsonb('accessories').notNull().default(sql`'[]'::jsonb`), // extra charges at onboarding, e.g. [{ name: 'Leakport', amount: 1000 }]; not part of the refundable deposit
   bankDetailsEnc: bytea('bank_details_enc'), // collected at onboarding for the deposit refund; AES-256-GCM
   bankAccountLast4: text('bank_account_last4'),
   returnedOn: date('returned_on', { mode: 'string' }),

@@ -7,10 +7,10 @@ import { db, schema } from '../db/index.js';
 import { andAll, audit, BranchEnum, DateStr, ErrorBody, HttpError, Id, inBranch, listOf, notFound, offsetOf, Page, todayIST } from '../lib.js';
 
 const { payments, patients, rentals, sales, sleepStudies, doctorCommissions, doctors, users } = schema;
-export const PAYMENT_KINDS = ['rent', 'deposit', 'sleep_study', 'sale', 'service'] as const;
+export const PAYMENT_KINDS = ['rent', 'deposit', 'accessories', 'sleep_study', 'sale', 'service'] as const;
 export const PAYMENT_MODES = ['cash', 'upi', 'transfer', 'challan', 'cheque', 'other'] as const;
 const SUBJECT_TABLES = { rental: rentals, sale: sales, sleep_study: sleepStudies } as const;
-const KIND_SUBJECT: Record<string, keyof typeof SUBJECT_TABLES> = { rent: 'rental', deposit: 'rental', sale: 'sale', sleep_study: 'sleep_study' };
+const KIND_SUBJECT: Record<string, keyof typeof SUBJECT_TABLES> = { rent: 'rental', deposit: 'rental', accessories: 'rental', sale: 'sale', sleep_study: 'sleep_study' };
 
 const PaymentOut = z.object({
   id: z.uuid(), receiptNo: z.string(), kind: z.enum(PAYMENT_KINDS), amount: z.number(), mode: z.enum(PAYMENT_MODES), utr: z.string().nullable(), challanRef: z.string().nullable(),
@@ -56,7 +56,7 @@ export default function moneyRoutes(app: FastifyInstance) {
     schema: {
       tags: ['payments'],
       body: z.object({
-        kind: z.enum(['rent', 'deposit', 'sleep_study', 'sale']), amount: z.number().int().positive(), mode: z.enum(PAYMENT_MODES),
+        kind: z.enum(['rent', 'deposit', 'accessories', 'sleep_study', 'sale']), amount: z.number().int().positive(), mode: z.enum(PAYMENT_MODES),
         utr: z.string().trim().min(6).max(40).optional(), challanRef: z.string().trim().max(60).optional(),
         receivedOn: DateStr.optional(), period: DateStr.optional(), subjectId: z.uuid(),
       }),

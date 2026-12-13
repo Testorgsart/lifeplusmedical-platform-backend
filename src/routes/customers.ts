@@ -11,6 +11,7 @@ import { docKinds } from './documents.js';
 
 const { patients, rentals, sales, sleepStudies, doctors } = schema;
 const Who = { patientName: patients.name, patientPhone: patients.phone, doctorName: doctors.name };
+const Accessory = z.object({ name: z.string().trim().min(1).max(60), amount: z.number().int().min(0) });
 const Q = Page.extend({ q: z.string().optional(), branch: BranchEnum.optional() });
 
 export default function customerRoutes(app: FastifyInstance) {
@@ -50,7 +51,7 @@ export default function customerRoutes(app: FastifyInstance) {
   const RentalOut = z.object({
     id: z.uuid(), leadId: z.uuid().nullable(), patientId: z.uuid(), patientName: z.string(), patientPhone: z.string(), branch: BranchEnum,
     startDate: z.string(), endDate: z.string(), monthlyRent: z.number(), deposit: z.number(), status: z.string(), doctorId: z.uuid().nullable(), doctorName: z.string().nullable(),
-    tenure: z.enum(TENURES), machine: z.string().nullable(), serialNo: z.string().nullable(), remarks: z.string().nullable(), bankOnFile: z.boolean(),
+    tenure: z.enum(TENURES), accessories: z.array(Accessory), machine: z.string().nullable(), serialNo: z.string().nullable(), remarks: z.string().nullable(), bankOnFile: z.boolean(),
     nextPaymentDue: z.string(), paymentStatus: z.enum(['unpaid', 'paid', 'due']), returnedOn: z.string().nullable(), machineCondition: z.string().nullable(), documents: z.array(z.string()),
   });
   const rentalSel = () => db.select({ x: rentals, ...Who, lastRent, nextDue }).from(rentals).innerJoin(patients, eq(patients.id, rentals.patientId)).leftJoin(doctors, eq(doctors.id, rentals.doctorId));
@@ -58,7 +59,7 @@ export default function customerRoutes(app: FastifyInstance) {
   const toRental = ({ x, patientName, patientPhone, doctorName, lastRent: lr, nextDue: nd }: RentalRow, docs: Map<string, string[]>) => ({
     id: x.id, leadId: x.leadId, patientId: x.patientId, patientName, patientPhone, branch: x.branch, startDate: x.startDate, endDate: x.endDate,
     monthlyRent: x.monthlyRent, deposit: x.deposit, status: x.status, doctorId: x.doctorId, doctorName,
-    tenure: x.tenure as (typeof TENURES)[number], machine: x.machine, serialNo: x.serialNo, remarks: x.remarks, bankOnFile: !!x.bankDetailsEnc,
+    tenure: x.tenure as (typeof TENURES)[number], accessories: x.accessories as z.infer<typeof Accessory>[], machine: x.machine, serialNo: x.serialNo, remarks: x.remarks, bankOnFile: !!x.bankDetailsEnc,
     nextPaymentDue: nd, paymentStatus: (!lr ? 'unpaid' : nd > todayIST() ? 'paid' : 'due') as 'unpaid' | 'paid' | 'due',
     returnedOn: x.returnedOn, machineCondition: x.machineCondition, documents: docs.get(x.id) ?? [],
   });
@@ -87,6 +88,7 @@ export default function customerRoutes(app: FastifyInstance) {
     schema: { tags, params: Id, body: z.object({
       endDate: DateStr.optional(), status: z.enum(['active', 'ended']).optional(), monthlyRent: z.number().int().min(0).optional(), deposit: z.number().int().min(0).optional(),
       tenure: z.enum(TENURES).optional(), machine: z.string().max(120).optional(), serialNo: z.string().max(80).optional(), remarks: z.string().max(1000).optional(),
+      accessories: z.array(Accessory).max(10).optional(),
     }), response: { 200: RentalOut, 404: ErrorBody, 409: ErrorBody } },
   }, async (req) => {
     const cur = (await oneRental(req.params.id, req.user!)).x;
@@ -155,12 +157,12 @@ export default function customerRoutes(app: FastifyInstance) {
   const StudyOut = z.object({
     id: z.uuid(), leadId: z.uuid().nullable(), patientId: z.uuid(), patientName: z.string(), patientPhone: z.string(), branch: BranchEnum,
     scheduledAt: z.string().nullable(), doneOn: z.string().nullable(), price: z.number().nullable(), doctorId: z.uuid().nullable(), doctorName: z.string().nullable(),
-    equipment: z.string().nullable(), remarks: z.string().nullable(), status: z.enum(['scheduled', 'done']), documents: z.array(z.string()),
+    equipment: z.string().nullable(), remarks: z.string().nullable(), age: z.number().nullable(), weightKg: z.number().nullable(), height: z.string().nullable(), status: z.enum(['scheduled', 'done']), documents: z.array(z.string()),
   });
   const studySel = () => db.select({ x: sleepStudies, ...Who }).from(sleepStudies).innerJoin(patients, eq(patients.id, sleepStudies.patientId)).leftJoin(doctors, eq(doctors.id, sleepStudies.doctorId));
   const toStudy = ({ x, patientName, patientPhone, doctorName }: Awaited<ReturnType<typeof studySel>>[number], docs: Map<string, string[]>) => ({
     id: x.id, leadId: x.leadId, patientId: x.patientId, patientName, patientPhone, branch: x.branch, scheduledAt: x.scheduledAt?.toISOString() ?? null, doneOn: x.doneOn, price: x.price, doctorId: x.doctorId, doctorName,
-    equipment: x.equipment, remarks: x.remarks, status: (x.doneOn ? 'done' : 'scheduled') as 'scheduled' | 'done', documents: docs.get(x.id) ?? [],
+    equipment: x.equipment, remarks: x.remarks, age: x.age, weightKg: x.weightKg, height: x.height, status: (x.doneOn ? 'done' : 'scheduled') as 'scheduled' | 'done', documents: docs.get(x.id) ?? [],
   });
   r.get('/api/sleep-studies', { preHandler: read, schema: { tags, querystring: Q.extend({ status: z.enum(['scheduled', 'done']).optional() }), response: { 200: listOf(StudyOut) } } }, async (req) => {
     const where = andAll(inBranch(sleepStudies.branch, req.user!), search(req.query.q), req.query.status === 'done' ? sql`${sleepStudies.doneOn} is not null` : req.query.status === 'scheduled' ? sql`${sleepStudies.doneOn} is null` : undefined);
@@ -178,7 +180,7 @@ export default function customerRoutes(app: FastifyInstance) {
   r.get('/api/sleep-studies/:id', { preHandler: read, schema: { tags, params: Id, response: { 200: StudyOut, 404: ErrorBody } } }, async (req) => studyOut(req.params.id, req.user!));
   r.patch('/api/sleep-studies/:id', {
     preHandler: write,
-    schema: { tags, params: Id, body: z.object({ doneOn: DateStr.optional(), scheduledAt: z.iso.datetime().optional(), price: z.number().int().min(0).optional(), equipment: z.string().max(120).optional(), remarks: z.string().max(1000).optional() }), response: { 200: StudyOut, 404: ErrorBody } },
+    schema: { tags, params: Id, body: z.object({ doneOn: DateStr.optional(), scheduledAt: z.iso.datetime().optional(), price: z.number().int().min(0).optional(), equipment: z.string().max(120).optional(), remarks: z.string().max(1000).optional(), age: z.number().int().min(0).max(120).optional(), weightKg: z.number().int().min(1).max(400).optional(), height: z.string().trim().max(20).optional() }), response: { 200: StudyOut, 404: ErrorBody } },
   }, async (req) => {
     const cur = (await oneStudy(req.params.id, req.user!)).x;
     await db.update(sleepStudies).set({ ...req.body, scheduledAt: req.body.scheduledAt ? new Date(req.body.scheduledAt) : undefined }).where(eq(sleepStudies.id, cur.id));

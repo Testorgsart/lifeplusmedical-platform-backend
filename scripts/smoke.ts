@@ -117,10 +117,12 @@ const newLead = async (type: string, n: number) => {
 // 15-day rental: end date comes from the tenure; bank details required with a deposit
 let l2 = await newLead('rental', 1);
 r = await priya('POST', `/api/leads/${l2.id}/convert`, { type: 'rental', startDate: day(-12), tenure: '15_days', monthlyRent: 3000, deposit: 3000 }); assert.equal(r.status, 400); assert.equal(r.json.error, 'bank_required'); ok('rental with a deposit needs bank details');
-r = await priya('POST', `/api/leads/${l2.id}/convert`, { type: 'rental', startDate: day(-12), tenure: '15_days', monthlyRent: 3000, deposit: 3000, machine: 'BMC O2 SI', serialNo: 'S11BE711066', remarks: 'Trial', bank });
+r = await priya('POST', `/api/leads/${l2.id}/convert`, { type: 'rental', startDate: day(-12), tenure: '15_days', monthlyRent: 3000, deposit: 3000, machine: 'BMC O2 SI', serialNo: 'S11BE711066', remarks: 'Trial', bank, accessories: [{ name: 'Leakport', amount: 1000 }, { name: 'Hospipe', amount: 1000 }] });
 assert.equal(r.status, 201); const r2 = r.json.subjectId as string;
 r = await priya('GET', `/api/rentals/${r2}`); assert.equal(r.json.endDate, day(3)); assert.equal(r.json.tenure, '15_days'); assert.equal(r.json.paymentStatus, 'unpaid'); assert.equal(r.json.bankOnFile, true);
 assert.ok(!JSON.stringify(r.json).includes('123456789012')); ok('15-day tenure: end date computed, unpaid, bank on file (not exposed)');
+assert.deepEqual(r.json.accessories, [{ name: 'Leakport', amount: 1000 }, { name: 'Hospipe', amount: 1000 }]);
+r = await priya('POST', '/api/payments', { kind: 'accessories', amount: 2000, mode: 'upi', utr: '134015388924', subjectId: r2 }); assert.equal(r.status, 201); assert.equal(r.json.kind, 'accessories'); ok('rental accessory charges stored and payable');
 // documents
 const pdf = Buffer.from('%PDF-1.4 smoke');
 const dq = (kind: string, name = 'agreement.pdf') => `/api/documents?subjectType=rental&subjectId=${r2}&kind=${kind}&filename=${name}`;
@@ -185,8 +187,9 @@ r = await priya('POST', '/api/payments', { kind: 'sale', amount: 20000, mode: 'c
 r = await priya('GET', `/api/sales/${s4}`); assert.equal(r.json.paymentStatus, 'partial'); ok('sale payment status');
 // sleep study
 const l5 = await newLead('sleep_study', 4);
-r = await priya('POST', `/api/leads/${l5.id}/convert`, { type: 'sleep_study', equipment: 'Porti 8', scheduledAt: new Date().toISOString() }); assert.equal(r.status, 201);
-r = await priya('GET', '/api/sleep-studies'); assert.ok(r.json.items.some((x: { id: string; equipment: string; status: string }) => x.id === r.json.items[0].id && x.equipment === 'Porti 8' && x.status === 'scheduled')); ok('sleep study conversion table fields');
+r = await priya('POST', `/api/leads/${l5.id}/convert`, { type: 'sleep_study', equipment: 'Porti 8', age: 66, weightKg: 100, height: '5.2', scheduledAt: new Date().toISOString() }); assert.equal(r.status, 201);
+r = await priya('POST', `/api/leads/${(await newLead('sleep_study', 5)).id}/convert`, { type: 'sleep_study', age: 200 }); assert.equal(r.status, 400); ok('age is validated');
+r = await priya('GET', '/api/sleep-studies'); assert.ok(r.json.items.some((x: { id: string; equipment: string; status: string }) => x.id === r.json.items[0].id && x.equipment === 'Porti 8' && x.status === 'scheduled' && x.age === 66 && x.weightKg === 100 && x.height === '5.2')); ok('sleep study conversion table fields');
 // dashboard + lead remarks
 r = await priya('GET', '/api/dashboard/operations'); assert.ok(r.json.activeRentals >= 1 && typeof r.json.pendingRefunds === 'number'); ok('operations dashboard counts');
 r = await priya('POST', `/api/leads/${lead.id}/events`, { type: 'note', body: 'Prefers evening calls' }); r = await priya('GET', `/api/leads?q=${phone}`); assert.equal(r.json.items[0].latestNote, 'Prefers evening calls'); ok('lead remarks = latest note');
