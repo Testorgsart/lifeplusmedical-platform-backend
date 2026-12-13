@@ -128,7 +128,8 @@ export default function leadRoutes(app: FastifyInstance) {
     const where = andAll(
       isNull(leads.deletedAt), inBranch(leads.branch, req.user!),
       !branchScope(req.user!) && q.branch ? eq(leads.branch, q.branch) : undefined,
-      q.status ? eq(leads.status, q.status) : undefined, q.type ? eq(leads.type, q.type) : undefined, q.source ? eq(leads.source, q.source) : undefined,
+      q.status === 'open' ? inArray(leads.status, OPEN_LEAD_STATUSES) : q.status ? eq(leads.status, q.status) : undefined, // 'open' = every status that is not yet converted or closed
+      q.type ? eq(leads.type, q.type) : undefined, q.source ? eq(leads.source, q.source) : undefined,
       q.assignedTo ? eq(leads.assignedTo, q.assignedTo) : undefined,
       q.followUpFrom ? gte(leads.nextFollowUpOn, q.followUpFrom) : undefined, q.followUpTo ? lte(leads.nextFollowUpOn, q.followUpTo) : undefined,
       term ? or(ilike(leads.name, `%${term}%`), ilike(leads.phone, `%${term.replace(/\D/g, '') || term}%`)) : undefined,
