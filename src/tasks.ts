@@ -5,6 +5,8 @@ import { db, schema } from './db/index.js';
 import { todayIST } from './lib.js';
 
 const { tasks, reminderRules, leads, rentals, sales, sleepStudies, patients, users, roles, userRoles } = schema;
+export const TENURES = ['15_days', '1_month'] as const;
+export type Tenure = (typeof TENURES)[number];
 
 export type SubjectType = 'lead' | 'rental' | 'sale' | 'sleep_study';
 export const OPEN_LEAD_STATUSES = ['new', 'contacted', 'follow_up', 'quoted', 'scheduled'];
@@ -21,6 +23,9 @@ export function addMonths(s: string, n: number) { // month ends clamp: 31 Aug + 
   const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
   d.setUTCDate(Math.min(day, last)); return ymd(d);
 }
+
+/** End of one tenure starting on `from`: 15 days, or one calendar month. */
+export const addTenure = (from: string, tenure: string) => (tenure === '15_days' ? addDays(from, 15) : addMonths(from, 1));
 
 /** Expand a rule's schedule into [dueOn, dayOffset] pairs. */
 export function expand(schedule: Schedule, anchor: string, row: Record<string, unknown>): [string, number][] {
@@ -95,4 +100,23 @@ export function startDailyPass(log: { error: (e: unknown) => void }) {
     const [date, time] = [todayIST(), now.slice(-8)];
     if (time >= '06:00:00' && lastRun !== date) { lastRun = date; void run(); }
   }, 60_000).unref();
+}
+
+/** Rental continues for one more tenure (payment received / extended): moves the end date and re-plans the follow-up tasks. */
+export async function extendRental(id: string) {
+  const [r] = await db.select().from(rentals).where(eq(rentals.id, id));
+  if (!r || r.status !== 'active') return null;
+  const endDate = addTenure(r.endDate, r.tenure);
+  await db.update(rentals).set({ endDate }).where(eq(rentals.id, id));
+  await regenerate('rental', id);
+  return endDate;
+}
+
+/** Service done for a sale: next one is 6 months later; open service tasks are closed. */
+export async function completeService(saleId: string, doneOn: string, userId: string) {
+  await db.update(sales).set({ lastServiceOn: doneOn, nextServiceOn: addMonths(doneOn, 6) }).where(eq(sales.id, saleId));
+  const rules = await db.select({ id: reminderRules.id }).from(reminderRules).where(eq(reminderRules.code, 'SALE_SERVICE_DUE'));
+  if (rules.length) await db.update(tasks).set({ status: 'done', doneBy: userId, doneAt: new Date(), outcome: 'follow_up_completed' })
+    .where(and(eq(tasks.subjectType, 'sale'), eq(tasks.subjectId, saleId), eq(tasks.ruleId, rules[0].id), inArray(tasks.status, ['open', 'snoozed'])));
+  await regenerate('sale', saleId);
 }

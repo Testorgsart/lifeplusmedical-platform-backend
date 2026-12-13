@@ -3,6 +3,8 @@
 import { boolean, check, customType, date, index, integer, jsonb, pgEnum, pgSequence, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
 export const branch = pgEnum('branch', ['udupi', 'mangalore', 'shimoga']);
 
 const timestamps = {
@@ -144,6 +146,8 @@ export const sleepStudies = pgTable('sleep_studies', {
   doneOn: date('done_on', { mode: 'string' }),
   price: integer('price'),
   doctorId: uuid('doctor_id').references(() => doctors.id),
+  equipment: text('equipment'), // e.g. Porti 8
+  remarks: text('remarks'),
   ...timestamps,
 });
 
@@ -154,12 +158,21 @@ export const rentals = pgTable('rentals', {
   branch: branch('branch').notNull(),
   startDate: date('start_date', { mode: 'string' }).notNull(),
   endDate: date('end_date', { mode: 'string' }).notNull(),
-  monthlyRent: integer('monthly_rent').notNull(),
+  monthlyRent: integer('monthly_rent').notNull(), // rent per tenure (name kept from the first build; a 15-day rental stores the 15-day rent)
   deposit: integer('deposit').notNull().default(0),
-  status: text('status').notNull().default('active'), // active | ended
+  status: text('status').notNull().default('active'), // active | ended | returned
   doctorId: uuid('doctor_id').references(() => doctors.id),
+  tenure: text('tenure').notNull().default('1_month'), // 15_days | 1_month: one payment per tenure
+  machine: text('machine'),
+  serialNo: text('serial_no'),
+  remarks: text('remarks'),
+  bankDetailsEnc: bytea('bank_details_enc'), // collected at onboarding for the deposit refund; AES-256-GCM
+  bankAccountLast4: text('bank_account_last4'),
+  returnedOn: date('returned_on', { mode: 'string' }),
+  machineCondition: text('machine_condition'), // good | damaged | needs_servicing
+  returnRemarks: text('return_remarks'),
   ...timestamps,
-});
+}, (t) => [check('rentals_tenure', sql`${t.tenure} in ('15_days','1_month')`)]);
 
 export const sales = pgTable('sales', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -170,8 +183,29 @@ export const sales = pgTable('sales', {
   machinePrice: integer('machine_price').notNull(),
   consumables: text('consumables'),
   doctorId: uuid('doctor_id').references(() => doctors.id),
+  machine: text('machine'),
+  serialNo: text('serial_no'),
+  remarks: text('remarks'),
+  lastServiceOn: date('last_service_on', { mode: 'string' }),
+  nextServiceOn: date('next_service_on', { mode: 'string' }), // sold_on + 6 months, then last service + 6 months
   ...timestamps,
 });
+
+// Signed physical forms uploaded by operations. One current file per (record, kind); re-uploading replaces it.
+export const documents = pgTable('documents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  subjectType: text('subject_type').notNull(), // rental | sale | sleep_study
+  subjectId: uuid('subject_id').notNull(),
+  patientId: uuid('patient_id').notNull().references(() => patients.id),
+  branch: branch('branch').notNull(),
+  kind: text('kind').notNull(), // rental_agreement | rental_consent | sleep_study_agreement | sleep_study_form | sales_form | sales_consent
+  filename: text('filename').notNull(),
+  mime: text('mime').notNull(),
+  size: integer('size').notNull(),
+  data: bytea('data').notNull(),
+  uploadedBy: uuid('uploaded_by').references(() => users.id),
+  ...timestamps,
+}, (t) => [unique('documents_subject_kind').on(t.subjectType, t.subjectId, t.kind)]);
 
 // ---- Tasks and reminders (slice 5) ----
 export const messageTemplates = pgTable('message_templates', {
@@ -211,6 +245,7 @@ export const tasks = pgTable('tasks', {
   doneBy: uuid('done_by').references(() => users.id),
   doneAt: timestamp('done_at', { withTimezone: true }),
   snoozedUntil: date('snoozed_until', { mode: 'string' }),
+  outcome: text('outcome'), // set when done: follow_up_completed | payment_received | wants_return | extended
   note: text('note'),
   ...timestamps,
 }, (t) => [
@@ -219,7 +254,6 @@ export const tasks = pgTable('tasks', {
 ]);
 
 // ---- Money and refunds (slices 7 and 9) ----
-const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 export const receiptSeq = pgSequence('receipt_seq');
 
 export const payments = pgTable('payments', {

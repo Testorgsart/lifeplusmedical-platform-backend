@@ -30,6 +30,14 @@ Owner: **S** = Sarthak, **P** = POC (Mohammed Zaid / Life Plus).
 | 22 | Should the person who requests a refund be barred from approving it? Not enforced today | P | Refunds | 15 Dec |
 | 20 | Which rentals count as "long-term" for the convince-to-buy call? | P | Reminders backlog | 5 Dec |
 
+## Raised on 13 Dec 2026 (operations brief); simplest reading implemented
+
+- **Q23 Who marks a refund "processed"?** Implemented: the return form can only pick *Processed* for users holding `refunds:approve`; others raise it as *Pending* and an approver pays it later (existing chain).
+- **Q24 Who may download the return report (it holds bank details)?** Implemented: new permission `returns:report`, given to Head/CXO, Branch head and Operations executive. Each download is audit-logged.
+- **Q25 Payment follow-up vs expiry task.** Implemented as one series (3/2/1 days before tenure end). Say if a separate mid-tenure payment reminder is wanted.
+- **Q26 Are documents mandatory to convert?** Implemented: no. Conversion saves first; missing forms are flagged in the tables and can be uploaded later.
+- **Q27 A rejected refund after a return** leaves the rental showing "refund not applicable" and there is no way to raise a new one yet.
+
 ## Answered
 
 | # | Question | Answer | Date |

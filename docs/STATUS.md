@@ -33,6 +33,7 @@ Q2 lead statuses · Q4a–c reminder ambiguities · Q5 report delivery · Q6 com
 
 | Date | Repo | Change | By |
 |---|---|---|---|
+| 13 Dec 2026 | backend | Operations brief: rental tenure, return + refund, return report CSV, documents upload, service reminders, ops dashboard counts, quotation variables. Migration 0004. **Breaking for clients:** rent `period` is now the tenure's first day (not first of month); `RENTAL_END_CHECK` is 3 days; rentals have status `returned`. Decision D13, Q23 to Q27 | Zaid + Claude Code |
 | 12 Dec 2026 | operations, admin, enquiry clients | Operations screens built against the new API; see each repo's PLAN.md "API needs" | Zaid + Claude Code |
 | 12 Dec 2026 | backend | **Breaking vs the 28 Nov draft:** permissions are now `resource:action` (D12). Operations endpoints, task engine and refunds built. Clients must run `pnpm gen:api` | Zaid + Claude Code |
 | 28 Nov 2026 | all | Six repos created. Backend foundation (auth, RBAC, sessions, OpenAPI). Interface skeletons. System docs: architecture, data model, RBAC, reminders, API conventions, decisions, open questions | Sarthak + Claude Code |

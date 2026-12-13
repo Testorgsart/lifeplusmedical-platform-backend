@@ -43,7 +43,7 @@ src/auth/session.ts     login/logout/me, session hook, requirePermission, branch
 src/db/schema.ts        Drizzle tables
 src/lib.ts              route helpers: branch scoping, pagination, phone, audit, errors
 src/tasks.ts            reminder engine + daily pass
-src/routes/             admin, leads, customers, tasks, money (payments+commission), refunds
+src/routes/             admin, leads, customers, tasks, money (payments+commission), refunds, returns (return, tracker, report CSV), documents (upload), dashboard
 scripts/                seed, seed-reminders, reseed-users (dev), smoke (end-to-end check), openapi export
 drizzle/                generated SQL migrations
 deploy/                 nginx sample

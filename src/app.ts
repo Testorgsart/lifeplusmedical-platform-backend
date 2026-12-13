@@ -13,9 +13,12 @@ import { z } from 'zod';
 import { registerAuth } from './auth/session.js';
 import adminRoutes from './routes/admin.js';
 import customerRoutes from './routes/customers.js';
+import dashboardRoutes from './routes/dashboard.js';
+import documentRoutes from './routes/documents.js';
 import leadRoutes from './routes/leads.js';
 import moneyRoutes from './routes/money.js';
 import refundRoutes from './routes/refunds.js';
+import returnRoutes from './routes/returns.js';
 import taskRoutes from './routes/tasks.js';
 
 export async function buildApp() {
@@ -50,6 +53,9 @@ export async function buildApp() {
   taskRoutes(app);
   moneyRoutes(app);
   refundRoutes(app);
+  returnRoutes(app);
+  documentRoutes(app);
+  dashboardRoutes(app);
 
   app.withTypeProvider<ZodTypeProvider>().get('/api/health', {
     schema: { tags: ['system'], response: { 200: z.object({ ok: z.boolean() }) } },

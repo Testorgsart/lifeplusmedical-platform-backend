@@ -65,15 +65,15 @@ export default function moneyRoutes(app: FastifyInstance) {
   }, async (req, reply) => {
     const b = req.body;
     if ((b.mode === 'upi' || b.mode === 'transfer') && !b.utr) throw new HttpError(400, 'utr_required', 'UTR / reference is required for UPI and bank transfer');
-    if (b.kind === 'rent' && !b.period) throw new HttpError(400, 'period_required', 'Choose the month this rent is for');
+    if (b.kind === 'rent' && !b.period) throw new HttpError(400, 'period_required', 'Choose the period this rent is for (its first day)');
     const subjectType = KIND_SUBJECT[b.kind];
     const table = SUBJECT_TABLES[subjectType];
     const [subject] = await db.select().from(table).where(andAll(eq(table.id, b.subjectId), inBranch(table.branch, req.user!)));
     if (!subject) throw notFound();
-    const period = b.period ? `${b.period.slice(0, 7)}-01` : null;
+    const period = b.period ?? null; // first day of the tenure paid for (15 days or 1 month), see customers.ts nextDue
     if (b.kind === 'rent') {
       const [dup] = await db.select({ id: payments.id }).from(payments).where(and(eq(payments.subjectId, b.subjectId), eq(payments.kind, 'rent'), eq(payments.period, period!)));
-      if (dup) throw new HttpError(409, 'rent_already_paid', 'Rent for this month is already recorded');
+      if (dup) throw new HttpError(409, 'rent_already_paid', 'Rent for this period is already recorded');
     }
     const id = await db.transaction(async (tx) => {
       const [{ n }] = await tx.execute<{ n: string }>(sql`select nextval('receipt_seq')::text as n`);

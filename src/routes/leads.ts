@@ -1,11 +1,12 @@
-import { and, count, desc, eq, gte, ilike, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { branchScope, requirePermission } from '../auth/session.js';
 import { db, schema } from '../db/index.js';
 import { andAll, audit, branchForCreate, BranchEnum, DateStr, ErrorBody, HttpError, Id, inBranch, listOf, notFound, offsetOf, Page, PhoneIn, requireAny } from '../lib.js';
-import { OPEN_LEAD_STATUSES, regenerate } from '../tasks.js';
+import { Bank, encrypt } from '../crypto.js';
+import { addMonths, addTenure, OPEN_LEAD_STATUSES, regenerate, TENURES } from '../tasks.js';
 
 const { leads, leadEvents, leadDetails, doctors, hospitals, patients, sleepStudies, rentals, sales, tasks, users } = schema;
 
@@ -19,14 +20,15 @@ const LeadOut = z.object({
   type: z.enum(LEAD_TYPES), source: z.enum(LEAD_SOURCES), sourceDoctorId: z.uuid().nullable(), sourceDoctorName: z.string().nullable(),
   branch: BranchEnum, status: z.string(), assignedTo: z.uuid().nullable(), assignedToName: z.string().nullable(),
   nextFollowUpOn: z.string().nullable(), convertedAt: z.string().nullable(), patientId: z.uuid().nullable(), createdAt: z.string(),
+  latestNote: z.string().nullable(), // shown as "Remarks" in the leads table
 });
-const leadRow = { l: leads, doctorName: doctors.name, assigneeName: users.name };
-type LeadRow = { l: typeof leads.$inferSelect; doctorName: string | null; assigneeName: string | null };
-const toLead = ({ l, doctorName, assigneeName }: LeadRow) => ({
+const leadRow = { l: leads, doctorName: doctors.name, assigneeName: users.name, latestNote: sql<string | null>`(select body from lead_events where lead_id = ${leads.id} and type = 'note' order by at desc limit 1)` };
+type LeadRow = { l: typeof leads.$inferSelect; doctorName: string | null; assigneeName: string | null; latestNote: string | null };
+const toLead = ({ l, doctorName, assigneeName, latestNote }: LeadRow) => ({
   id: l.id, phone: l.phone, name: l.name, area: l.area, device: l.device, type: l.type as (typeof LEAD_TYPES)[number],
   source: l.source as (typeof LEAD_SOURCES)[number], sourceDoctorId: l.sourceDoctorId, sourceDoctorName: doctorName,
   branch: l.branch, status: l.status, assignedTo: l.assignedTo, assignedToName: assigneeName,
-  nextFollowUpOn: l.nextFollowUpOn, convertedAt: l.convertedAt?.toISOString() ?? null, patientId: l.patientId, createdAt: l.createdAt.toISOString(),
+  nextFollowUpOn: l.nextFollowUpOn, convertedAt: l.convertedAt?.toISOString() ?? null, patientId: l.patientId, createdAt: l.createdAt.toISOString(), latestNote,
 });
 const selectLeads = () => db.select(leadRow).from(leads).leftJoin(doctors, eq(doctors.id, leads.sourceDoctorId)).leftJoin(users, eq(users.id, leads.assignedTo));
 
@@ -209,31 +211,37 @@ export default function leadRoutes(app: FastifyInstance) {
   });
 
   // ---- convert lead -> patient + rental | sale | sleep study ----
+  // `name` / `phone` pre-fill from the lead and may be corrected here; the lead itself stays as entered.
+  const who = { name: z.string().trim().min(1).max(120).optional(), phone: PhoneIn.optional(), remarks: z.string().max(1000).optional(), doctorId: z.uuid().optional() };
   const Convert = z.discriminatedUnion('type', [
-    z.object({ type: z.literal('rental'), startDate: DateStr, endDate: DateStr, monthlyRent: z.number().int().min(0), deposit: z.number().int().min(0).default(0), doctorId: z.uuid().optional() }),
-    z.object({ type: z.literal('sale'), soldOn: DateStr, machinePrice: z.number().int().min(0), consumables: z.string().optional(), doctorId: z.uuid().optional() }),
-    z.object({ type: z.literal('sleep_study'), scheduledAt: z.iso.datetime().optional(), doneOn: DateStr.optional(), price: z.number().int().min(0).optional(), doctorId: z.uuid().optional() }),
+    z.object({ ...who, type: z.literal('rental'), startDate: DateStr, tenure: z.enum(TENURES).default('1_month'), endDate: DateStr.optional(), monthlyRent: z.number().int().min(0), deposit: z.number().int().min(0).default(0), machine: z.string().max(120).optional(), serialNo: z.string().max(80).optional(), bank: Bank.optional() }),
+    z.object({ ...who, type: z.literal('sale'), soldOn: DateStr, machinePrice: z.number().int().min(0), consumables: z.string().optional(), machine: z.string().max(120).optional(), serialNo: z.string().max(80).optional() }),
+    z.object({ ...who, type: z.literal('sleep_study'), scheduledAt: z.iso.datetime().optional(), doneOn: DateStr.optional(), price: z.number().int().min(0).optional(), equipment: z.string().max(120).optional() }),
   ]);
   r.post('/api/leads/:id/convert', {
     preHandler: requirePermission('leads:write'),
     schema: {
       tags: ['leads'], params: Id, body: Convert,
-      response: { 201: z.object({ patientId: z.uuid(), subjectType: z.enum(['rental', 'sale', 'sleep_study']), subjectId: z.uuid() }), 404: ErrorBody, 409: ErrorBody },
+      response: { 201: z.object({ patientId: z.uuid(), subjectType: z.enum(['rental', 'sale', 'sleep_study']), subjectId: z.uuid() }), 400: ErrorBody, 404: ErrorBody, 409: ErrorBody, 503: ErrorBody },
     },
   }, async (req, reply) => {
     const b = req.body;
     const lead = (await getLead(req.params.id, req.user!)).l;
     if (lead.status === 'converted') throw new HttpError(409, 'already_converted', 'This lead is already converted');
-    if (b.type === 'rental' && b.endDate < b.startDate) throw new HttpError(400, 'bad_dates', 'End date is before start date');
+    const endDate = b.type === 'rental' ? b.endDate ?? addTenure(b.startDate, b.tenure) : '';
+    if (b.type === 'rental' && endDate < b.startDate) throw new HttpError(400, 'bad_dates', 'End date is before start date');
+    if (b.type === 'rental' && b.deposit > 0 && !b.bank) throw new HttpError(400, 'bank_required', 'Bank details are needed to refund the deposit later');
+    const bankEnc = b.type === 'rental' && b.bank ? { bankDetailsEnc: encrypt(b.bank), bankAccountLast4: b.bank.accountNumber.slice(-4) } : {}; // never logged or audited
     const doctorId = b.doctorId ?? lead.sourceDoctorId ?? undefined;
+    const phone = b.phone ?? lead.phone;
     const out = await db.transaction(async (tx) => {
-      let [p] = await tx.select().from(patients).where(and(eq(patients.phone, lead.phone), eq(patients.branch, lead.branch), isNull(patients.deletedAt)));
-      if (!p) [p] = await tx.insert(patients).values({ name: lead.name, phone: lead.phone, area: lead.area, branch: lead.branch, createdBy: req.user!.id }).returning();
-      const base = { leadId: lead.id, patientId: p.id, branch: lead.branch, doctorId };
+      let [p] = await tx.select().from(patients).where(and(eq(patients.phone, phone), eq(patients.branch, lead.branch), isNull(patients.deletedAt)));
+      if (!p) [p] = await tx.insert(patients).values({ name: b.name ?? lead.name, phone, area: lead.area, branch: lead.branch, createdBy: req.user!.id }).returning();
+      const base = { leadId: lead.id, patientId: p.id, branch: lead.branch, doctorId, remarks: b.remarks };
       let subjectId: string;
-      if (b.type === 'rental') [{ id: subjectId }] = await tx.insert(rentals).values({ ...base, startDate: b.startDate, endDate: b.endDate, monthlyRent: b.monthlyRent, deposit: b.deposit }).returning({ id: rentals.id });
-      else if (b.type === 'sale') [{ id: subjectId }] = await tx.insert(sales).values({ ...base, soldOn: b.soldOn, machinePrice: b.machinePrice, consumables: b.consumables }).returning({ id: sales.id });
-      else [{ id: subjectId }] = await tx.insert(sleepStudies).values({ ...base, scheduledAt: b.scheduledAt ? new Date(b.scheduledAt) : undefined, doneOn: b.doneOn, price: b.price }).returning({ id: sleepStudies.id });
+      if (b.type === 'rental') [{ id: subjectId }] = await tx.insert(rentals).values({ ...base, ...bankEnc, startDate: b.startDate, endDate, tenure: b.tenure, monthlyRent: b.monthlyRent, deposit: b.deposit, machine: b.machine, serialNo: b.serialNo }).returning({ id: rentals.id });
+      else if (b.type === 'sale') [{ id: subjectId }] = await tx.insert(sales).values({ ...base, soldOn: b.soldOn, machinePrice: b.machinePrice, consumables: b.consumables, machine: b.machine, serialNo: b.serialNo, nextServiceOn: addMonths(b.soldOn, 6) }).returning({ id: sales.id });
+      else [{ id: subjectId }] = await tx.insert(sleepStudies).values({ ...base, scheduledAt: b.scheduledAt ? new Date(b.scheduledAt) : undefined, doneOn: b.doneOn, price: b.price, equipment: b.equipment }).returning({ id: sleepStudies.id });
       await tx.update(leads).set({ status: 'converted', convertedAt: new Date(), patientId: p.id }).where(eq(leads.id, lead.id));
       await tx.insert(leadEvents).values({ leadId: lead.id, type: 'status_change', body: `${lead.status} → converted (${b.type})`, by: req.user!.id });
       return { patientId: p.id, subjectType: b.type, subjectId };

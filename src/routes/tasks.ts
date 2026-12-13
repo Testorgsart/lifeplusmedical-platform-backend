@@ -5,18 +5,23 @@ import { z } from 'zod';
 import { requirePermission } from '../auth/session.js';
 import { db, schema } from '../db/index.js';
 import { andAll, audit, BranchEnum, DateStr, ErrorBody, HttpError, Id, inBranch, notFound, requireAny, todayIST } from '../lib.js';
-import { addDays, dailyPass } from '../tasks.js';
+import { addDays, completeService, dailyPass, extendRental } from '../tasks.js';
 
-const { tasks, reminderRules, messageTemplates, users, leads, leadEvents, patients, rentals, sales, sleepStudies } = schema;
+const { tasks, reminderRules, messageTemplates, users, leads, leadEvents, leadDetails, patients, rentals, sales, sleepStudies } = schema;
+const OUTCOMES = ['follow_up_completed', 'payment_received', 'wants_return', 'extended'] as const;
 const SUBJECTS = ['lead', 'rental', 'sale', 'sleep_study'] as const;
 const eff = sql<string>`coalesce(${tasks.snoozedUntil}, ${tasks.dueOn})`;
 
 /** name, phone, lead link and template variables for a batch of subjects. */
 async function subjectInfo(items: { subjectType: string; subjectId: string }[]) {
-  const out = new Map<string, { name: string; phone: string; leadId: string | null; vars: Record<string, string> }>();
+  type Rental = { machine: string | null; startDate: string; endDate: string; amount: number; tenure: string };
+  const out = new Map<string, { name: string; phone: string; leadId: string | null; vars: Record<string, string>; rental?: Rental }>();
   const ids = (t: string) => items.filter((i) => i.subjectType === t).map((i) => i.subjectId);
   if (ids('lead').length) for (const l of await db.select().from(leads).where(inArray(leads.id, ids('lead'))))
-    out.set(`lead:${l.id}`, { name: l.name, phone: l.phone, leadId: l.id, vars: { area: l.area ?? '' } });
+    out.set(`lead:${l.id}`, { name: l.name, phone: l.phone, leadId: l.id, vars: { area: l.area ?? '', machine: l.device ?? '' } });
+  if (ids('lead').length) for (const d of await db.select().from(leadDetails).where(inArray(leadDetails.leadId, ids('lead')))) {
+    const o = out.get(`lead:${d.leadId}`); if (o) o.vars = { ...o.vars, machine: d.machineDescription || o.vars.machine, price: d.price != null ? String(d.price) : '' };
+  }
   const viaPatient = [['rental', rentals], ['sale', sales], ['sleep_study', sleepStudies]] as const;
   for (const [type, table] of viaPatient) {
     if (!ids(type).length) continue;
@@ -26,7 +31,9 @@ async function subjectInfo(items: { subjectType: string; subjectId: string }[]) 
       if ('endDate' in x) { vars.start_date = x.startDate; vars.end_date = x.endDate; vars.monthly_rent = String(x.monthlyRent); vars.deposit = String(x.deposit); }
       if ('soldOn' in x) { vars.sold_on = x.soldOn; vars.machine_price = String(x.machinePrice); }
       if ('doneOn' in x) vars.done_on = x.doneOn ?? '';
-      out.set(`${type}:${x.id}`, { name, phone, leadId: x.leadId, vars });
+      const rental = 'endDate' in x ? { machine: x.machine, startDate: x.startDate, endDate: x.endDate, amount: x.monthlyRent, tenure: x.tenure } : undefined;
+      if ('machine' in x && x.machine) vars.machine = x.machine;
+      out.set(`${type}:${x.id}`, { name, phone, leadId: x.leadId, vars, rental });
     }
   }
   return out;
@@ -36,6 +43,8 @@ const TaskOut = z.object({
   id: z.uuid(), title: z.string(), dueOn: z.string(), effectiveDue: z.string(), status: z.string(), branch: BranchEnum,
   subjectType: z.string(), subjectId: z.uuid(), leadId: z.uuid().nullable(), name: z.string().nullable(), phone: z.string().nullable(),
   assignedTo: z.uuid().nullable(), assignedToName: z.string().nullable(), templateCode: z.string().nullable(), note: z.string().nullable(),
+  ruleCode: z.string().nullable(), outcome: z.enum(OUTCOMES).nullable(),
+  rental: z.object({ machine: z.string().nullable(), startDate: z.string(), endDate: z.string(), amount: z.number(), tenure: z.string() }).nullable(), // rental tasks: what the follow-up call needs
 });
 
 export default function taskRoutes(app: FastifyInstance) {
@@ -43,14 +52,15 @@ export default function taskRoutes(app: FastifyInstance) {
   const read = requirePermission('tasks:read');
   const write = requirePermission('tasks:write');
 
-  const sel = () => db.select({ t: tasks, eff, templateCode: reminderRules.templateCode, assigneeName: users.name }).from(tasks)
+  const sel = () => db.select({ t: tasks, eff, templateCode: reminderRules.templateCode, ruleCode: reminderRules.code, assigneeName: users.name }).from(tasks)
     .leftJoin(reminderRules, eq(reminderRules.id, tasks.ruleId)).leftJoin(users, eq(users.id, tasks.assignedTo));
   async function shape(rows: Awaited<ReturnType<typeof sel>>) {
     const info = await subjectInfo(rows.map((x) => x.t));
-    return rows.map(({ t, eff: e, templateCode, assigneeName }) => {
+    return rows.map(({ t, eff: e, templateCode, ruleCode, assigneeName }) => {
       const s = info.get(`${t.subjectType}:${t.subjectId}`);
       return { id: t.id, title: t.title, dueOn: t.dueOn, effectiveDue: e, status: t.status, branch: t.branch, subjectType: t.subjectType, subjectId: t.subjectId,
-        leadId: s?.leadId ?? null, name: s?.name ?? null, phone: s?.phone ?? null, assignedTo: t.assignedTo, assignedToName: assigneeName, templateCode, note: t.note };
+        leadId: s?.leadId ?? null, name: s?.name ?? null, phone: s?.phone ?? null, assignedTo: t.assignedTo, assignedToName: assigneeName, templateCode, note: t.note,
+        ruleCode, outcome: t.outcome as (typeof OUTCOMES)[number] | null, rental: s?.rental ?? null };
     });
   }
 
@@ -77,11 +87,18 @@ export default function taskRoutes(app: FastifyInstance) {
   const one = async (id: string) => (await shape(await sel().where(eq(tasks.id, id))))[0];
   const common = { tags: ['tasks'], params: Id };
 
-  r.post('/api/tasks/:id/done', { preHandler: write, schema: { ...common, body: z.object({ note: z.string().max(500).optional() }), response: { 200: TaskOut, 404: ErrorBody, 409: ErrorBody } } }, async (req) => {
+  r.post('/api/tasks/:id/done', { preHandler: write, schema: { ...common, body: z.object({ note: z.string().max(500).optional(), outcome: z.enum(OUTCOMES).optional() }), response: { 200: TaskOut, 404: ErrorBody, 409: ErrorBody } } }, async (req) => {
     const t = await openTask(req.params.id, req.user!);
-    await db.update(tasks).set({ status: 'done', doneBy: req.user!.id, doneAt: new Date(), note: req.body.note }).where(eq(tasks.id, t.id));
+    const outcome = req.body.outcome ?? (t.subjectType === 'rental' ? 'follow_up_completed' : null);
+    await db.update(tasks).set({ status: 'done', doneBy: req.user!.id, doneAt: new Date(), note: req.body.note, outcome }).where(eq(tasks.id, t.id));
     if (t.subjectType === 'lead') await db.insert(leadEvents).values({ leadId: t.subjectId, type: 'task_done', body: [t.title, req.body.note].filter(Boolean).join(': '), by: req.user!.id });
-    await audit(req.user!.id, 'update', 'task', t.id, { done: true });
+    // Payment received / extended: the rental runs one more tenure, so the next round of follow-ups is planned.
+    if (t.subjectType === 'rental' && (outcome === 'payment_received' || outcome === 'extended')) await extendRental(t.subjectId);
+    if (t.subjectType === 'sale' && t.ruleId) {
+      const [rule] = await db.select({ code: reminderRules.code }).from(reminderRules).where(eq(reminderRules.id, t.ruleId));
+      if (rule?.code === 'SALE_SERVICE_DUE') await completeService(t.subjectId, todayIST(), req.user!.id);
+    }
+    await audit(req.user!.id, 'update', 'task', t.id, { done: true, outcome });
     return one(t.id);
   });
   r.post('/api/tasks/:id/snooze', { preHandler: write, schema: { ...common, body: z.object({ until: DateStr }), response: { 200: TaskOut, 404: ErrorBody, 409: ErrorBody } } }, async (req) => {

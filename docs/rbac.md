@@ -35,6 +35,7 @@ Notation is `resource:action` (decision D12). Marketing and service permissions 
 | | `refunds:request` | Pickup: record a return with deductions and bank details |
 | | `refunds:approve` | Approve, reject, record the NEFT payment, view full bank details (audit-logged) |
 | | `commission:read` / `commission:pay` | See doctor commissions / mark paid |
+| | `returns:report` | Download the daily return report (CSV, includes bank details; each download is audit-logged) |
 | admin | `admin:users` | Users: create, edit, deactivate, reset password |
 | | `admin:roles` | Roles and their permissions |
 | | `admin:audit` | Audit log |

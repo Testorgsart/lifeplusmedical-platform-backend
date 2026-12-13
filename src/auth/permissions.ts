@@ -11,6 +11,7 @@ export const PERMISSIONS = {
     'tasks:read', 'tasks:write',
     'refunds:read', 'refunds:request', 'refunds:approve',
     'commission:read', 'commission:pay',
+    'returns:report',
   ],
   admin: [
     'admin:users', 'admin:roles', 'admin:audit', 'admin:templates', 'admin:reminder_rules',
@@ -33,12 +34,12 @@ export const DEFAULT_ROLES: Record<string, Permission[]> = {
   'Branch head': [
     'enquiry:create', 'leads:read', 'leads:write', 'leads:assign', 'customers:read', 'customers:write',
     'payments:read', 'payments:write', 'documents:read', 'documents:upload', 'tasks:read', 'tasks:write',
-    'refunds:read', 'refunds:request', 'refunds:approve', 'commission:read', 'dashboard:view',
+    'refunds:read', 'refunds:request', 'refunds:approve', 'commission:read', 'dashboard:view', 'returns:report',
   ],
   'Operations executive': [
     'enquiry:create', 'leads:read', 'leads:write', 'customers:read', 'customers:write',
     'payments:read', 'payments:write', 'documents:read', 'documents:upload',
-    'tasks:read', 'tasks:write', 'refunds:read', 'refunds:request',
+    'tasks:read', 'tasks:write', 'refunds:read', 'refunds:request', 'returns:report',
   ],
   'Refund pickup staff': ['refunds:request'],
   'Refund approver': ['refunds:read', 'refunds:approve', 'documents:upload'],

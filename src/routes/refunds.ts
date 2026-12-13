@@ -1,31 +1,15 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { and, count, desc, eq, ilike, lte, ne, or } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requirePermission, type SessionUser } from '../auth/session.js';
 import { db, schema } from '../db/index.js';
-import { env } from '../env.js';
+import { Bank, decrypt, encrypt } from '../crypto.js';
 import { addDays } from '../tasks.js';
 import { andAll, audit, BranchEnum, DateStr, ErrorBody, HttpError, Id, inBranch, listOf, notFound, offsetOf, Page, todayIST } from '../lib.js';
 
 const { refunds, patients, rentals, sales, users } = schema;
-const Bank = z.object({ accountName: z.string().trim().min(1), accountNumber: z.string().trim().regex(/^\d{6,20}$/, 'Digits only'), ifsc: z.string().trim().toUpperCase().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Check the IFSC'), bankName: z.string().trim().min(1) });
 const Deduction = z.object({ type: z.enum(['transport', 'damage', 'other']), amount: z.number().int().positive(), note: z.string().max(200).optional() });
-
-function key() {
-  if (!env.BANK_DETAILS_KEY) throw new HttpError(503, 'encryption_not_configured', 'BANK_DETAILS_KEY is not set on the server');
-  return Buffer.from(env.BANK_DETAILS_KEY, 'hex');
-}
-const encrypt = (data: unknown) => { // iv(12) | tag(16) | ciphertext
-  const iv = randomBytes(12); const c = createCipheriv('aes-256-gcm', key(), iv);
-  const body = Buffer.concat([c.update(JSON.stringify(data), 'utf8'), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), body]);
-};
-const decrypt = (buf: Buffer) => {
-  const d = createDecipheriv('aes-256-gcm', key(), buf.subarray(0, 12)); d.setAuthTag(buf.subarray(12, 28));
-  return JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8')) as z.infer<typeof Bank>;
-};
 
 const RefundOut = z.object({
   id: z.uuid(), subjectType: z.enum(['rental', 'sale']), subjectId: z.uuid(), patientId: z.uuid(), patientName: z.string(), patientPhone: z.string(), branch: BranchEnum,

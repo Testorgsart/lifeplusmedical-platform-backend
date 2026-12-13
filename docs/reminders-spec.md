@@ -19,11 +19,11 @@ Day offsets count calendar days from the anchor date (Asia/Kolkata). `+1` = the 
 | Code | Subject | Anchor | Schedule | Only while | Assignee | Template | Source |
 |---|---|---|---|---|---|---|---|
 | `LEAD_FOLLOW_UP` | lead | next_follow_up_on | day 0 | status is open (not converted/not_interested/lost) | lead owner, else branch head | `follow_up` | Confirmed |
-| `RENTAL_END_CHECK` | rental | end_date | days −6, −5, −4, −3, −2, −1 | status = active | lead owner | `rental_end_reminder` | Confirmed. ASSUMPTION: end date itself excluded |
+| `RENTAL_END_CHECK` | rental | end_date | days −3, −2, −1 | status = active | lead owner | `rental_end_reminder` | Changed 13 Dec (operations brief: 3 days, was 6). Doubles as the payment follow-up. Done with outcome *payment received* or *extended* extends the rental by one tenure |
 | `RENTAL_REPORT` | rental | start_date | days +1, +2, +3, then every 15 days from +15, up to end_date | status = active | lead owner | `report_sent` | Confirmed. ASSUMPTION: day N = start + N |
 | `SLEEP_STUDY_CALL_1` | sleep_study | done_on | +1 | — | lead owner | `follow_up` | Confirmed ("next morning") |
 | `SLEEP_STUDY_CALL_2` | sleep_study | done_on | +2 (overdue from +3) | — | lead owner | `follow_up` | Confirmed. ASSUMPTION on +2/+3 |
-| `SALE_SERVICE_DUE` | sale | sold_on | +6, +12, +18, +24 months | equipment source = lifeplus | branch service technician | `service_due` | Confirmed |
+| `SALE_SERVICE_DUE` | sale | next_service_on | day 0 | none | lead owner | `service_due` | Changed 13 Dec: ACTIVE. `next_service_on` = sold_on + 6 months, then each completed service + 6 months. Completing the task (or `POST /api/sales/:id/service-done`) closes it and moves the date |
 
 Technical service leads use `LEAD_FOLLOW_UP` only in this phase.
 

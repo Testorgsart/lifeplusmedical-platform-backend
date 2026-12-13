@@ -833,6 +833,7 @@
                         "refunds:approve",
                         "commission:read",
                         "commission:pay",
+                        "returns:report",
                         "admin:users",
                         "admin:roles",
                         "admin:audit",
@@ -969,6 +970,7 @@
                         "refunds:approve",
                         "commission:read",
                         "commission:pay",
+                        "returns:report",
                         "admin:users",
                         "admin:roles",
                         "admin:audit",
@@ -1820,6 +1822,10 @@
                     },
                     "createdAt": {
                       "type": "string"
+                    },
+                    "latestNote": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -1839,7 +1845,8 @@
                     "nextFollowUpOn",
                     "convertedAt",
                     "patientId",
-                    "createdAt"
+                    "createdAt",
+                    "latestNote"
                   ],
                   "additionalProperties": false
                 }
@@ -2101,6 +2108,10 @@
                           },
                           "createdAt": {
                             "type": "string"
+                          },
+                          "latestNote": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -2120,7 +2131,8 @@
                           "nextFollowUpOn",
                           "convertedAt",
                           "patientId",
-                          "createdAt"
+                          "createdAt",
+                          "latestNote"
                         ],
                         "additionalProperties": false
                       }
@@ -2252,6 +2264,10 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "latestNote": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "details": {
                       "nullable": true,
                       "type": "object",
@@ -2374,6 +2390,7 @@
                     "convertedAt",
                     "patientId",
                     "createdAt",
+                    "latestNote",
                     "details",
                     "events",
                     "tasks"
@@ -2578,6 +2595,10 @@
                     },
                     "createdAt": {
                       "type": "string"
+                    },
+                    "latestNote": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -2597,7 +2618,8 @@
                     "nextFollowUpOn",
                     "convertedAt",
                     "patientId",
-                    "createdAt"
+                    "createdAt",
+                    "latestNote"
                   ],
                   "additionalProperties": false
                 }
@@ -2970,6 +2992,23 @@
                   {
                     "type": "object",
                     "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "remarks": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "doctorId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -2979,6 +3018,14 @@
                       "startDate": {
                         "type": "string",
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "tenure": {
+                        "default": "1_month",
+                        "type": "string",
+                        "enum": [
+                          "15_days",
+                          "1_month"
+                        ]
                       },
                       "endDate": {
                         "type": "string",
@@ -2995,22 +3042,68 @@
                         "minimum": 0,
                         "maximum": 9007199254740991
                       },
-                      "doctorId": {
+                      "machine": {
                         "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        "maxLength": 120
+                      },
+                      "serialNo": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "bank": {
+                        "type": "object",
+                        "properties": {
+                          "accountName": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "accountNumber": {
+                            "type": "string",
+                            "pattern": "^\\d{6,20}$"
+                          },
+                          "ifsc": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{4}0[A-Z0-9]{6}$"
+                          },
+                          "bankName": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "accountName",
+                          "accountNumber",
+                          "ifsc",
+                          "bankName"
+                        ]
                       }
                     },
                     "required": [
                       "type",
                       "startDate",
-                      "endDate",
                       "monthlyRent"
                     ]
                   },
                   {
                     "type": "object",
                     "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "remarks": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "doctorId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -3029,10 +3122,13 @@
                       "consumables": {
                         "type": "string"
                       },
-                      "doctorId": {
+                      "machine": {
                         "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        "maxLength": 120
+                      },
+                      "serialNo": {
+                        "type": "string",
+                        "maxLength": 80
                       }
                     },
                     "required": [
@@ -3044,6 +3140,23 @@
                   {
                     "type": "object",
                     "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "remarks": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "doctorId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
                       "type": {
                         "type": "string",
                         "enum": [
@@ -3064,10 +3177,9 @@
                         "minimum": 0,
                         "maximum": 9007199254740991
                       },
-                      "doctorId": {
+                      "equipment": {
                         "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        "maxLength": 120
                       }
                     },
                     "required": [
@@ -3128,6 +3240,47 @@
               }
             }
           },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -3170,6 +3323,47 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -3640,11 +3834,33 @@
               "type": "string",
               "enum": [
                 "active",
-                "ended"
+                "ended",
+                "returned"
               ]
             },
             "in": "query",
             "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60
+            },
+            "in": "query",
+            "name": "endingWithinDays",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "in": "query",
+            "name": "paymentDue",
             "required": false
           }
         ],
@@ -3715,6 +3931,53 @@
                           "doctorName": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "tenure": {
+                            "type": "string",
+                            "enum": [
+                              "15_days",
+                              "1_month"
+                            ]
+                          },
+                          "machine": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "serialNo": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "remarks": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "bankOnFile": {
+                            "type": "boolean"
+                          },
+                          "nextPaymentDue": {
+                            "type": "string"
+                          },
+                          "paymentStatus": {
+                            "type": "string",
+                            "enum": [
+                              "unpaid",
+                              "paid",
+                              "due"
+                            ]
+                          },
+                          "returnedOn": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "machineCondition": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "documents": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -3730,7 +3993,17 @@
                           "deposit",
                           "status",
                           "doctorId",
-                          "doctorName"
+                          "doctorName",
+                          "tenure",
+                          "machine",
+                          "serialNo",
+                          "remarks",
+                          "bankOnFile",
+                          "nextPaymentDue",
+                          "paymentStatus",
+                          "returnedOn",
+                          "machineCondition",
+                          "documents"
                         ],
                         "additionalProperties": false
                       }
@@ -3830,6 +4103,53 @@
                     "doctorName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "tenure": {
+                      "type": "string",
+                      "enum": [
+                        "15_days",
+                        "1_month"
+                      ]
+                    },
+                    "machine": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "serialNo": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "remarks": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "bankOnFile": {
+                      "type": "boolean"
+                    },
+                    "nextPaymentDue": {
+                      "type": "string"
+                    },
+                    "paymentStatus": {
+                      "type": "string",
+                      "enum": [
+                        "unpaid",
+                        "paid",
+                        "due"
+                      ]
+                    },
+                    "returnedOn": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "machineCondition": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -3845,7 +4165,17 @@
                     "deposit",
                     "status",
                     "doctorId",
-                    "doctorName"
+                    "doctorName",
+                    "tenure",
+                    "machine",
+                    "serialNo",
+                    "remarks",
+                    "bankOnFile",
+                    "nextPaymentDue",
+                    "paymentStatus",
+                    "returnedOn",
+                    "machineCondition",
+                    "documents"
                   ],
                   "additionalProperties": false
                 }
@@ -3926,6 +4256,25 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "tenure": {
+                    "type": "string",
+                    "enum": [
+                      "15_days",
+                      "1_month"
+                    ]
+                  },
+                  "machine": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "serialNo": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "remarks": {
+                    "type": "string",
+                    "maxLength": 1000
                   }
                 }
               }
@@ -4006,6 +4355,53 @@
                     "doctorName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "tenure": {
+                      "type": "string",
+                      "enum": [
+                        "15_days",
+                        "1_month"
+                      ]
+                    },
+                    "machine": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "serialNo": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "remarks": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "bankOnFile": {
+                      "type": "boolean"
+                    },
+                    "nextPaymentDue": {
+                      "type": "string"
+                    },
+                    "paymentStatus": {
+                      "type": "string",
+                      "enum": [
+                        "unpaid",
+                        "paid",
+                        "due"
+                      ]
+                    },
+                    "returnedOn": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "machineCondition": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -4021,7 +4417,17 @@
                     "deposit",
                     "status",
                     "doctorId",
-                    "doctorName"
+                    "doctorName",
+                    "tenure",
+                    "machine",
+                    "serialNo",
+                    "remarks",
+                    "bankOnFile",
+                    "nextPaymentDue",
+                    "paymentStatus",
+                    "returnedOn",
+                    "machineCondition",
+                    "documents"
                   ],
                   "additionalProperties": false
                 }
@@ -4161,6 +4567,17 @@
             "in": "query",
             "name": "branch",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "in": "query",
+            "name": "serviceDue",
+            "required": false
           }
         ],
         "responses": {
@@ -4225,6 +4642,51 @@
                           "doctorName": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "machine": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "serialNo": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "remarks": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "lastServiceOn": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "nextServiceOn": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "serviceStatus": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "due_soon",
+                              "overdue"
+                            ]
+                          },
+                          "amountPaid": {
+                            "type": "number"
+                          },
+                          "paymentStatus": {
+                            "type": "string",
+                            "enum": [
+                              "unpaid",
+                              "partial",
+                              "paid"
+                            ]
+                          },
+                          "documents": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -4238,7 +4700,16 @@
                           "machinePrice",
                           "consumables",
                           "doctorId",
-                          "doctorName"
+                          "doctorName",
+                          "machine",
+                          "serialNo",
+                          "remarks",
+                          "lastServiceOn",
+                          "nextServiceOn",
+                          "serviceStatus",
+                          "amountPaid",
+                          "paymentStatus",
+                          "documents"
                         ],
                         "additionalProperties": false
                       }
@@ -4333,6 +4804,51 @@
                     "doctorName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "machine": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "serialNo": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "remarks": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastServiceOn": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "nextServiceOn": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "serviceStatus": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "due_soon",
+                        "overdue"
+                      ]
+                    },
+                    "amountPaid": {
+                      "type": "number"
+                    },
+                    "paymentStatus": {
+                      "type": "string",
+                      "enum": [
+                        "unpaid",
+                        "partial",
+                        "paid"
+                      ]
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -4346,7 +4862,16 @@
                     "machinePrice",
                     "consumables",
                     "doctorId",
-                    "doctorName"
+                    "doctorName",
+                    "machine",
+                    "serialNo",
+                    "remarks",
+                    "lastServiceOn",
+                    "nextServiceOn",
+                    "serviceStatus",
+                    "amountPaid",
+                    "paymentStatus",
+                    "documents"
                   ],
                   "additionalProperties": false
                 }
@@ -4414,6 +4939,18 @@
                   },
                   "consumables": {
                     "type": "string"
+                  },
+                  "machine": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "serialNo": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "remarks": {
+                    "type": "string",
+                    "maxLength": 1000
                   }
                 }
               }
@@ -4489,6 +5026,51 @@
                     "doctorName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "machine": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "serialNo": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "remarks": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastServiceOn": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "nextServiceOn": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "serviceStatus": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "due_soon",
+                        "overdue"
+                      ]
+                    },
+                    "amountPaid": {
+                      "type": "number"
+                    },
+                    "paymentStatus": {
+                      "type": "string",
+                      "enum": [
+                        "unpaid",
+                        "partial",
+                        "paid"
+                      ]
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -4502,7 +5084,225 @@
                     "machinePrice",
                     "consumables",
                     "doctorId",
-                    "doctorName"
+                    "doctorName",
+                    "machine",
+                    "serialNo",
+                    "remarks",
+                    "lastServiceOn",
+                    "nextServiceOn",
+                    "serviceStatus",
+                    "amountPaid",
+                    "paymentStatus",
+                    "documents"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales/{id}/service-done": {
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "default": {},
+                "type": "object",
+                "properties": {
+                  "doneOn": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "leadId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "patientId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "patientName": {
+                      "type": "string"
+                    },
+                    "patientPhone": {
+                      "type": "string"
+                    },
+                    "branch": {
+                      "type": "string",
+                      "enum": [
+                        "udupi",
+                        "mangalore",
+                        "shimoga"
+                      ]
+                    },
+                    "soldOn": {
+                      "type": "string"
+                    },
+                    "machinePrice": {
+                      "type": "number"
+                    },
+                    "consumables": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "doctorId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "doctorName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "machine": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "serialNo": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "remarks": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastServiceOn": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "nextServiceOn": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "serviceStatus": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "due_soon",
+                        "overdue"
+                      ]
+                    },
+                    "amountPaid": {
+                      "type": "number"
+                    },
+                    "paymentStatus": {
+                      "type": "string",
+                      "enum": [
+                        "unpaid",
+                        "partial",
+                        "paid"
+                      ]
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "leadId",
+                    "patientId",
+                    "patientName",
+                    "patientPhone",
+                    "branch",
+                    "soldOn",
+                    "machinePrice",
+                    "consumables",
+                    "doctorId",
+                    "doctorName",
+                    "machine",
+                    "serialNo",
+                    "remarks",
+                    "lastServiceOn",
+                    "nextServiceOn",
+                    "serviceStatus",
+                    "amountPaid",
+                    "paymentStatus",
+                    "documents"
                   ],
                   "additionalProperties": false
                 }
@@ -4601,6 +5401,18 @@
             "in": "query",
             "name": "branch",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "done"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
           }
         ],
         "responses": {
@@ -4667,6 +5479,27 @@
                           "doctorName": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "equipment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "remarks": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "scheduled",
+                              "done"
+                            ]
+                          },
+                          "documents": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -4680,7 +5513,11 @@
                           "doneOn",
                           "price",
                           "doctorId",
-                          "doctorName"
+                          "doctorName",
+                          "equipment",
+                          "remarks",
+                          "status",
+                          "documents"
                         ],
                         "additionalProperties": false
                       }
@@ -4777,6 +5614,27 @@
                     "doctorName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "equipment": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "remarks": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "scheduled",
+                        "done"
+                      ]
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -4790,7 +5648,11 @@
                     "doneOn",
                     "price",
                     "doctorId",
-                    "doctorName"
+                    "doctorName",
+                    "equipment",
+                    "remarks",
+                    "status",
+                    "documents"
                   ],
                   "additionalProperties": false
                 }
@@ -4864,6 +5726,14 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "equipment": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "remarks": {
+                    "type": "string",
+                    "maxLength": 1000
                   }
                 }
               }
@@ -4941,6 +5811,27 @@
                     "doctorName": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "equipment": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "remarks": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "scheduled",
+                        "done"
+                      ]
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -4954,7 +5845,11 @@
                     "doneOn",
                     "price",
                     "doctorId",
-                    "doctorName"
+                    "doctorName",
+                    "equipment",
+                    "remarks",
+                    "status",
+                    "documents"
                   ],
                   "additionalProperties": false
                 }
@@ -5131,6 +6026,50 @@
                           "note": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "ruleCode": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "outcome": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "follow_up_completed",
+                              "payment_received",
+                              "wants_return",
+                              "extended"
+                            ]
+                          },
+                          "rental": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "machine": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "startDate": {
+                                "type": "string"
+                              },
+                              "endDate": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "type": "number"
+                              },
+                              "tenure": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "machine",
+                              "startDate",
+                              "endDate",
+                              "amount",
+                              "tenure"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -5148,7 +6087,10 @@
                           "assignedTo",
                           "assignedToName",
                           "templateCode",
-                          "note"
+                          "note",
+                          "ruleCode",
+                          "outcome",
+                          "rental"
                         ],
                         "additionalProperties": false
                       }
@@ -5180,6 +6122,15 @@
                   "note": {
                     "type": "string",
                     "maxLength": 500
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "follow_up_completed",
+                      "payment_received",
+                      "wants_return",
+                      "extended"
+                    ]
                   }
                 }
               }
@@ -5270,6 +6221,50 @@
                     "note": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "ruleCode": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "follow_up_completed",
+                        "payment_received",
+                        "wants_return",
+                        "extended"
+                      ]
+                    },
+                    "rental": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "machine": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "startDate": {
+                          "type": "string"
+                        },
+                        "endDate": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "tenure": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "machine",
+                        "startDate",
+                        "endDate",
+                        "amount",
+                        "tenure"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -5287,7 +6282,10 @@
                     "assignedTo",
                     "assignedToName",
                     "templateCode",
-                    "note"
+                    "note",
+                    "ruleCode",
+                    "outcome",
+                    "rental"
                   ],
                   "additionalProperties": false
                 }
@@ -5487,6 +6485,50 @@
                     "note": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "ruleCode": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "follow_up_completed",
+                        "payment_received",
+                        "wants_return",
+                        "extended"
+                      ]
+                    },
+                    "rental": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "machine": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "startDate": {
+                          "type": "string"
+                        },
+                        "endDate": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "tenure": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "machine",
+                        "startDate",
+                        "endDate",
+                        "amount",
+                        "tenure"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -5504,7 +6546,10 @@
                     "assignedTo",
                     "assignedToName",
                     "templateCode",
-                    "note"
+                    "note",
+                    "ruleCode",
+                    "outcome",
+                    "rental"
                   ],
                   "additionalProperties": false
                 }
@@ -5705,6 +6750,50 @@
                     "note": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "ruleCode": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "follow_up_completed",
+                        "payment_received",
+                        "wants_return",
+                        "extended"
+                      ]
+                    },
+                    "rental": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "machine": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "startDate": {
+                          "type": "string"
+                        },
+                        "endDate": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "tenure": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "machine",
+                        "startDate",
+                        "endDate",
+                        "amount",
+                        "tenure"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -5722,7 +6811,10 @@
                     "assignedTo",
                     "assignedToName",
                     "templateCode",
-                    "note"
+                    "note",
+                    "ruleCode",
+                    "outcome",
+                    "rental"
                   ],
                   "additionalProperties": false
                 }
@@ -9491,6 +10583,1184 @@
                   },
                   "required": [
                     "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rentals/{id}/bank-details": {
+      "put": {
+        "tags": [
+          "returns"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "accountNumber": {
+                    "type": "string",
+                    "pattern": "^\\d{6,20}$"
+                  },
+                  "ifsc": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{4}0[A-Z0-9]{6}$"
+                  },
+                  "bankName": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "accountName",
+                  "accountNumber",
+                  "ifsc",
+                  "bankName"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    null
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rentals/{id}/return": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "returnedOn": {
+                    "default": "2026-12-13",
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "machineCondition": {
+                    "type": "string",
+                    "enum": [
+                      "good",
+                      "damaged",
+                      "needs_servicing"
+                    ]
+                  },
+                  "refundAmount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "refundStatus": {
+                    "default": "pending",
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "processed",
+                      "not_applicable"
+                    ]
+                  },
+                  "neftUtr": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 40
+                  },
+                  "refundedOn": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "remarks": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "bank": {
+                    "type": "object",
+                    "properties": {
+                      "accountName": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "accountNumber": {
+                        "type": "string",
+                        "pattern": "^\\d{6,20}$"
+                      },
+                      "ifsc": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{4}0[A-Z0-9]{6}$"
+                      },
+                      "bankName": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "accountName",
+                      "accountNumber",
+                      "ifsc",
+                      "bankName"
+                    ]
+                  }
+                },
+                "required": [
+                  "machineCondition"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rentalId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "refundId": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "refundAmount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "rentalId",
+                    "refundId",
+                    "refundAmount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/returns": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "name": "pageSize",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "to",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "processed",
+                "not_applicable"
+              ]
+            },
+            "in": "query",
+            "name": "refundStatus",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "good",
+                "damaged",
+                "needs_servicing"
+              ]
+            },
+            "in": "query",
+            "name": "condition",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rentalId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "patientName": {
+                            "type": "string"
+                          },
+                          "patientPhone": {
+                            "type": "string"
+                          },
+                          "branch": {
+                            "type": "string",
+                            "enum": [
+                              "udupi",
+                              "mangalore",
+                              "shimoga"
+                            ]
+                          },
+                          "machine": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "serialNo": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "startDate": {
+                            "type": "string"
+                          },
+                          "returnedOn": {
+                            "type": "string"
+                          },
+                          "tenure": {
+                            "type": "string"
+                          },
+                          "deposit": {
+                            "type": "number"
+                          },
+                          "refundAmount": {
+                            "type": "number"
+                          },
+                          "machineCondition": {
+                            "type": "string"
+                          },
+                          "refundStatus": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "processed",
+                              "not_applicable"
+                            ]
+                          },
+                          "remarks": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rentalId",
+                          "patientName",
+                          "patientPhone",
+                          "branch",
+                          "machine",
+                          "serialNo",
+                          "startDate",
+                          "returnedOn",
+                          "tenure",
+                          "deposit",
+                          "refundAmount",
+                          "machineCondition",
+                          "refundStatus",
+                          "remarks"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "total": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/returns/report.csv": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "date",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/documents": {
+      "put": {
+        "tags": [
+          "documents"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rental",
+                "sleep_study",
+                "sale"
+              ]
+            },
+            "in": "query",
+            "name": "subjectType",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "subjectId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "kind",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "filename",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "filename": {
+                      "type": "string"
+                    },
+                    "mime": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "number"
+                    },
+                    "uploadedByName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "uploadedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "filename",
+                    "mime",
+                    "size",
+                    "uploadedByName",
+                    "uploadedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rental",
+                "sleep_study",
+                "sale"
+              ]
+            },
+            "in": "query",
+            "name": "subjectType",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "subjectId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "filename": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "number"
+                          },
+                          "uploadedByName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "uploadedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "filename",
+                          "mime",
+                          "size",
+                          "uploadedByName",
+                          "uploadedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{id}/file": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/dashboard/operations": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "activeRentals": {
+                      "type": "number"
+                    },
+                    "rentalsEndingSoon": {
+                      "type": "number"
+                    },
+                    "rentalPaymentsDue": {
+                      "type": "number"
+                    },
+                    "activeSleepStudies": {
+                      "type": "number"
+                    },
+                    "completedSales": {
+                      "type": "number"
+                    },
+                    "servicesDueSoon": {
+                      "type": "number"
+                    },
+                    "pendingRefunds": {
+                      "type": "number"
+                    },
+                    "pendingFollowUps": {
+                      "type": "number"
+                    },
+                    "openLeads": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "activeRentals",
+                    "rentalsEndingSoon",
+                    "rentalPaymentsDue",
+                    "activeSleepStudies",
+                    "completedSales",
+                    "servicesDueSoon",
+                    "pendingRefunds",
+                    "pendingFollowUps",
+                    "openLeads"
                   ],
                   "additionalProperties": false
                 }

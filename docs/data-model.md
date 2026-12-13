@@ -1,7 +1,7 @@
 # Data model
 
 Status: **v1.1, 12 Dec 2026. Operations tables built (20 tables, migrations 0000 to 0003).** Built differs from the draft below in these ways:
-- No `documents`, `report_sends`, `equipment_register` or service/marketing tables yet; `rentals`/`sales` have no `equipment_id`.
+- `documents` exists (below). No `report_sends`, `equipment_register` or service/marketing tables yet; `rentals`/`sales` have no `equipment_id`.
 - `message_templates` has a `title`; `reminder_rules` has a `journey` column and a different `schedule` shape (see reminders-spec).
 - `payments` has `receipt_no` (unique, from `receipt_seq`); `doctor_commissions.amount` is nullable and set when paid (Q6 open) and has `payout_mode`, `payout_ref`.
 - Refund deductions are a `jsonb` array on `refunds` (no `refund_deductions` table); `challan_ref` text replaces `challan_document_id`.
@@ -48,15 +48,19 @@ The code is the source of truth once a table exists. This file describes intent 
 | `leads` | phone, name, area, device (text), type, source, source_doctor_id, branch, status, assigned_to, next_follow_up_on, converted_at, patient_id | type ∈ `sleep_study, rental, sale, technical_service`. source ∈ `doctor, website, google, family, other`. `source_doctor_id` required iff source = doctor. status list OPEN (default `new`). Index (branch, status, next_follow_up_on) |
 | `lead_events` | lead_id, type, body, by, at | type ∈ `note, call, status_change, message_prepared, document_uploaded`. Append-only timeline |
 | `lead_details` | lead_id (PK), precise_location, machine_description, price, rental_price, deposit, schedule_at | Branch-head step. Required fields depend on lead type (operations PLAN) |
-| `sleep_studies` | lead_id, patient_id, branch, scheduled_at, done_on (date), price, doctor_id | `done_on` anchors the sleep-study reminders |
-| `rentals` | lead_id, patient_id, equipment_id, branch, start_date, end_date, monthly_rent, deposit, status, doctor_id | status ∈ `active, ended`. Extension = update end_date (reminders regenerate); history via audit_log |
-| `sales` | lead_id, patient_id, equipment_id, branch, sold_on, machine_price, consumables (text), doctor_id | Creates/links an `equipment_register` row (service module) |
+| `sleep_studies` | lead_id, patient_id, branch, scheduled_at, done_on (date), price, doctor_id, equipment, remarks | `done_on` anchors the sleep-study reminders |
+| `rentals` | lead_id, patient_id, equipment_id, branch, start_date, end_date, monthly_rent (rent per tenure), deposit, status, doctor_id, tenure, machine, serial_no, remarks, bank_details_enc, bank_account_last4, returned_on, machine_condition, return_remarks | status ∈ `active, ended, returned`; tenure ∈ `15_days, 1_month`; bank details AES-256-GCM, taken at conversion when deposit > 0. Extension = update end_date (reminders regenerate); history via audit_log |
+| `sales` | lead_id, patient_id, equipment_id, branch, sold_on, machine_price, consumables (text), doctor_id, machine, serial_no, remarks, last_service_on, next_service_on | Creates/links an `equipment_register` row (service module) |
 | `payments` | kind, amount, mode, utr, challan_ref, received_on, received_by, period (date, first of month), subject_type, subject_id, patient_id, branch | kind ∈ `rent, deposit, sleep_study, sale, service`. mode ∈ `cash, upi, transfer, challan, cheque, other`. **CHECK: utr not null when mode ∈ (upi, transfer)**. `period` required for kind = rent. Unique (subject_id, kind, period) for rent |
 | `doctor_commissions` | doctor_id, rental_id, amount, status, paid_on, paid_by, branch | **unique(rental_id)**: one per rental, ever. Created when the rental's first rent payment is recorded. status ∈ `due, paid`. Amount rule OPEN (per doctor or global) |
 | `documents` | storage_key, filename, mime, size, doc_type, patient_id, lead_id, subject_type, subject_id, branch, uploaded_by, uploaded_at | doc_type ∈ `quotation, consent_form, rental_form, sales_form, sleep_study_form, payment_receipt, invoice, report, challan, job_card_signed, other` |
 | `report_sends` | document_id, patient_id, subject_type, subject_id, task_id, sent_at, sent_by, to (`patient`/`doctor`) | Records that a report reached someone. The schedule itself comes from tasks |
 
+## Documents (operations)
+`documents`: subject_type (`rental|sale|sleep_study`), subject_id, patient_id, branch, kind, filename, mime, size, data (bytea), uploaded_by. One current file per (record, kind), re-upload replaces. Kinds: rental `rental_agreement`, `rental_consent`; sleep study `sleep_study_agreement`, `sleep_study_form`; sale `sales_form`, `sales_consent`. PDF/JPEG/PNG/WebP/HEIC, 10 MB max. Stored in Postgres so branch scoping and backups cover it.
+
 ## Tasks and reminders
+`tasks.outcome` is set when a task is done: `follow_up_completed | payment_received | wants_return | extended`.
 
 | Table | Columns | Constraints / notes |
 |---|---|---|
